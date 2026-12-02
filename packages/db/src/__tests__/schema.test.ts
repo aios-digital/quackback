@@ -36,9 +36,9 @@ describe('Schema definitions', () => {
 
     it('has correct column count', () => {
       const columns = Object.keys(getTableColumns(boards))
-      // 10 columns (read_only added in 0318) after T24 (migration 0080) dropped the legacy `audience`
+      // 11 columns (read_only added in 0318, project_id in 0330) after T24 (migration 0080) dropped the legacy `audience`
       // column; `access` is now the sole source of truth.
-      expect(columns.length).toBe(10)
+      expect(columns.length).toBe(11)
     })
 
     it('no longer has the legacy isPublic column', () => {

@@ -145,6 +145,7 @@ export const ID_PREFIXES = {
 
   // Users
   segment: 'segment',
+  project: 'project',
   user_attr: 'user_attr',
   company_attr: 'company_attr',
   user_tag: 'user_tag',

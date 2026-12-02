@@ -41,6 +41,7 @@ interface CreateRoadmapInput {
   frequency: RoadmapFrequency | null
   visibility: RoadmapVisibility
   visibleSegmentIds: SegmentId[] | null
+  projectId?: string | null
   columns: RoadmapColumnMutationInput[]
 }
 
@@ -61,6 +62,7 @@ interface UpdateRoadmapInput {
   frequency?: RoadmapFrequency | null
   visibility?: RoadmapVisibility
   visibleSegmentIds?: SegmentId[] | null
+  projectId?: string | null
   columns?: RoadmapColumnMutationInput[]
 }
 
@@ -87,6 +89,7 @@ export function useCreateRoadmap() {
           frequency: input.type === 'date' ? input.frequency : null,
           visibility: input.visibility,
           visibleSegmentIds: input.visibleSegmentIds,
+          projectId: input.projectId,
           columns: (input.type === 'column' ? input.columns : []) as Array<{
             id: string | undefined
             statusId: string
@@ -122,6 +125,7 @@ export function useUpdateRoadmap() {
           frequency: input.frequency,
           visibility: input.visibility,
           visibleSegmentIds: input.visibleSegmentIds,
+          projectId: input.projectId,
           columns: input.columns as Array<{
             id: string | undefined
             statusId: string

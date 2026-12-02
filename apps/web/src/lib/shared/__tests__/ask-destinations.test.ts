@@ -16,6 +16,7 @@ const options = {
     helpCenter: true,
     statusPage: true,
     changelog: true,
+    multipleProjects: true,
   },
   billingEnabled: true,
 }

@@ -37,6 +37,8 @@ export interface HelpCenterCategory {
   position: number
   /** Public numeric id used in help-center URLs. */
   urlId: number
+  /** The project it belongs to; null = the default project. */
+  projectId?: string | null
   /** The language the name and description are in. */
   locale: string
   createdAt: Date

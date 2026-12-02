@@ -196,6 +196,33 @@ describe('buildNavSections', () => {
     ])
   })
 
+  it('lists Projects under Workspace only while multipleProjects is on, gated on settings.manage', () => {
+    expect(itemLabels(buildNavSections(), 'Workspace')).not.toContain('Projects')
+    expect(itemLabels(buildNavSections({ multipleProjects: false }), 'Workspace')).not.toContain(
+      'Projects'
+    )
+    const sections = buildNavSections({ multipleProjects: true })
+    expect(itemLabels(sections, 'Workspace')).toEqual([
+      'General',
+      'Domains',
+      'Projects',
+      'Email',
+      'Notifications',
+      'Portal',
+      'Widget',
+      'Members & Teams',
+      'Access & Security',
+      'Developers',
+      'Labs',
+      'Integrations',
+    ])
+    const projects = sections
+      .find((x) => x.label === 'Workspace')!
+      .items.find((i) => i.label === 'Projects')!
+    expect('to' in projects && projects.to).toBe('/admin/settings/projects')
+    expect('gate' in projects && projects.gate).toEqual([['settings.manage']])
+  })
+
   it('General points at the new general URL', () => {
     const sections = buildNavSections()
     const s = sections.find((x) => x.label === 'Workspace')!

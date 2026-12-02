@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ProjectSelect } from '@/components/admin/settings/projects/project-select'
 import type { RoadmapView } from '@/lib/client/hooks/use-roadmaps-query'
 import type { PostStatusEntity } from '@/lib/shared/db-types'
 import type { BoardId, PostStatusId, PostTagId, RoadmapColumnId, SegmentId } from '@quackback/ids'
@@ -23,6 +24,8 @@ export interface RoadmapBuilderValue {
   frequency: RoadmapFrequency | null
   visibility: RoadmapVisibility
   visibleSegmentIds: SegmentId[] | null
+  /** The project (multipleProjects); null = the default project. */
+  projectId: string | null
   columns: Array<{
     id?: RoadmapColumnId
     statusId: PostStatusId
@@ -125,6 +128,7 @@ export function RoadmapBuilderForm({
   const [visibleSegmentIds, setVisibleSegmentIds] = useState<string[]>(
     roadmap?.visibleSegmentIds ?? []
   )
+  const [projectId, setProjectId] = useState<string | null>(roadmap?.projectId ?? null)
   const [statusIds, setStatusIds] = useState<string[]>(roadmap?.baseFilter.statusIds ?? [])
   const [boardIds, setBoardIds] = useState<string[]>(roadmap?.baseFilter.boardIds ?? [])
   const [tagIds, setTagIds] = useState<string[]>(roadmap?.baseFilter.tagIds ?? [])
@@ -179,6 +183,7 @@ export function RoadmapBuilderForm({
       frequency: type === 'date' ? frequency : null,
       visibility,
       visibleSegmentIds: visibility === 'segment' ? (visibleSegmentIds as SegmentId[]) : null,
+      projectId,
       columns:
         type === 'column' ? columns.map((column, position) => ({ ...column, position })) : [],
     })
@@ -253,6 +258,8 @@ export function RoadmapBuilderForm({
               </select>
             </div>
           </div>
+
+          <ProjectSelect id="roadmap-project" value={projectId} onChange={setProjectId} />
 
           {visibility === 'segment' && (
             <div className="rounded-lg border border-border/60 p-3">

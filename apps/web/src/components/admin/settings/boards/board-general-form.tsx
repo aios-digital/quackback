@@ -16,6 +16,7 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { useUpdateBoard } from '@/lib/client/mutations'
 import type { BoardId } from '@quackback/ids'
+import { ProjectSelect } from '@/components/admin/settings/projects/project-select'
 
 interface Board {
   id: BoardId
@@ -23,6 +24,7 @@ interface Board {
   slug: string
   description: string | null
   readOnly?: boolean
+  projectId?: string | null
 }
 
 interface BoardGeneralFormProps {
@@ -102,6 +104,14 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
           )}
         />
       </form>
+      <div className="py-4">
+        <ProjectSelect
+          id="board-project"
+          value={board.projectId}
+          disabled={mutation.isPending}
+          onChange={(projectId) => mutation.mutate({ id: board.id, projectId })}
+        />
+      </div>
       <SettingRow
         label="Read-only"
         description="Posts stay visible. Nobody can post, vote or comment."

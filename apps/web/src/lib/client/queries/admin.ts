@@ -15,6 +15,7 @@ import {
   listUserAttributesFn,
 } from '@/lib/server/functions/admin'
 import { fetchBoardsFn, fetchBoardsWithCountsFn } from '@/lib/server/functions/boards'
+import { listProjectsFn } from '@/lib/server/functions/projects'
 import { fetchPlatformCredentialsMaskedFn } from '@/lib/server/functions/platform-credentials'
 import {
   fetchAuthProviderStatusFn,
@@ -196,6 +197,14 @@ export const adminQueries = {
   /**
    * List all segments with member counts
    */
+  /** The projects of a multi-project portal, in display order. */
+  projects: () =>
+    queryOptions({
+      queryKey: ['admin', 'projects'],
+      queryFn: () => listProjectsFn(),
+      staleTime: 30 * 1000,
+    }),
+
   segments: () =>
     queryOptions({
       queryKey: ['admin', 'segments'],

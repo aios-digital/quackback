@@ -13,7 +13,7 @@ import {
 } from '../settings.types'
 
 /** Workspace options kept in featureFlags that are not a product module. */
-const NON_PRODUCT_FLAGS: string[] = ['hidePoweredBy']
+const NON_PRODUCT_FLAGS: string[] = ['hidePoweredBy', 'multipleProjects']
 
 describe('feature flag settings layout', () => {
   it('places every remaining flag on exactly one product', () => {
@@ -30,6 +30,17 @@ describe('feature flag settings layout', () => {
     expect(resolveFeatureFlags(null).hidePoweredBy).toBe(false)
     expect(resolveFeatureFlags(JSON.stringify({ hidePoweredBy: true })).hidePoweredBy).toBe(true)
     expect(resolveFeatureFlags(JSON.stringify({ hidePoweredBy: 'yes' })).hidePoweredBy).toBe(false)
+  })
+
+  it('keeps multiple projects off by default and resolves it from storage', () => {
+    expect(DEFAULT_FEATURE_FLAGS.multipleProjects).toBe(false)
+    expect(resolveFeatureFlags(null).multipleProjects).toBe(false)
+    expect(resolveFeatureFlags(JSON.stringify({ multipleProjects: true })).multipleProjects).toBe(
+      true
+    )
+    expect(resolveFeatureFlags(JSON.stringify({ multipleProjects: 1 })).multipleProjects).toBe(
+      false
+    )
   })
 
   it('drops a stored Copilot on Home value from the retired Labs switch', () => {

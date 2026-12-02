@@ -1462,6 +1462,7 @@
   "ask.destination.settings_ticket-statuses": "حالات التذاكر",
   "ask.destination.settings_general": "عام",
   "ask.destination.settings_domains": "النطاقات",
+  "ask.destination.settings_projects": "المشاريع",
   "ask.destination.settings_portal_custom-domains": "النطاقات المخصصة",
   "ask.destination.settings_email": "البريد الإلكتروني",
   "ask.destination.settings_widget": "الأداة",

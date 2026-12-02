@@ -5,6 +5,7 @@ export * from './rbac'
 
 // Application schemas
 export * from './boards'
+export * from './projects'
 export * from './statuses'
 export * from './posts'
 export * from './companies'

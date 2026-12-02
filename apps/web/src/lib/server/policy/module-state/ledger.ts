@@ -115,6 +115,13 @@ export const MODULE_STATE_LEDGER: readonly LedgerEntry[] = [
       'The AsyncLocalStorage instance marking one plan limits evaluation in progress. evaluate() opens a new store per call and the store holds only `true`, so concurrent workspaces and requests never see each other’s evaluation; the instance holds no value outside those contexts.',
   },
   {
+    file: 'apps/web/src/lib/server/domains/settings/cloud/powered-by.ts',
+    name: 'warned',
+    category: 'process-lifetime',
+    reason:
+      'A latch so the "SOURCE_CODE_URL is not set" warning is logged once per process. It holds only a boolean and no workspace data; a second workspace in the same process sees the latch already set and skips a log line, nothing else.',
+  },
+  {
     file: 'apps/web/src/lib/server/integrations/sync/transport.ts',
     name: 'evidence',
     category: 'process-lifetime',

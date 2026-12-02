@@ -11,7 +11,7 @@ import {
   sql,
   inArray,
 } from '@/lib/server/db'
-import type { KbCategoryId, SegmentId } from '@quackback/ids'
+import type { KbCategoryId, ProjectId, SegmentId } from '@quackback/ids'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
 import { segmentGateAllows } from '@/lib/server/policy/segment-gate'
 import { NotFoundError, ValidationError } from '@/lib/shared/errors'
@@ -32,6 +32,7 @@ import {
   getSubtreeMaxDepth,
 } from './category-tree'
 import { logger } from '@/lib/server/logger'
+import { assertProjectAssignable } from '@/lib/server/domains/projects/project.service'
 
 export { listPublicCategories } from './help-center.public-category.query'
 
@@ -290,6 +291,35 @@ async function validateSegmentIds(segmentIds: string[]): Promise<string[]> {
   return unique
 }
 
+type CategoryProjectRow = { id: string; parentId: string | null; projectId?: string | null }
+
+/** The live collections with the columns the project rules read. */
+async function loadCategoryProjects(): Promise<CategoryProjectRow[]> {
+  return (await db.query.helpCenterCategories.findMany({
+    where: isNull(helpCenterCategories.deletedAt),
+    columns: { id: true, parentId: true, projectId: true },
+  })) as CategoryProjectRow[]
+}
+
+const projectOf = (flat: CategoryProjectRow[], id: string): ProjectId | null =>
+  (flat.find((row) => row.id === id)?.projectId as ProjectId | null | undefined) ?? null
+
+/** Move the descendants of a collection into a project; only rows that differ are written. */
+async function moveDescendantsToProject(
+  flat: CategoryProjectRow[],
+  id: KbCategoryId,
+  projectId: ProjectId | null
+): Promise<void> {
+  const ids = [...collectDescendantIdsIncludingSelf(flat, id)].filter(
+    (member) => member !== id && (projectOf(flat, member) ?? null) !== projectId
+  ) as KbCategoryId[]
+  if (ids.length === 0) return
+  await db
+    .update(helpCenterCategories)
+    .set({ projectId })
+    .where(inArray(helpCenterCategories.id, ids))
+}
+
 export async function createCategory(input: CreateCategoryInput): Promise<HelpCenterCategory> {
   const name = input.name?.trim()
   if (!name) throw new ValidationError('VALIDATION_ERROR', 'Name is required')
@@ -300,16 +330,19 @@ export async function createCategory(input: CreateCategoryInput): Promise<HelpCe
     findCategorySlugConflict
   )
 
+  // A collection under a parent follows the parent's project; a top-level one takes the given project.
+  let projectId: ProjectId | null = null
   if (input.parentId !== undefined && input.parentId !== null) {
-    const flat = await db.query.helpCenterCategories.findMany({
-      where: isNull(helpCenterCategories.deletedAt),
-      columns: { id: true, parentId: true },
-    })
+    const flat = await loadCategoryProjects()
     validateHierarchyConstraint({
-      flat: flat as Array<{ id: string; parentId: string | null }>,
+      flat,
       movingId: null,
       newParentId: input.parentId as string,
     })
+    projectId = projectOf(flat, input.parentId)
+  } else {
+    await assertProjectAssignable(input.projectId as ProjectId | null | undefined)
+    projectId = (input.projectId as ProjectId | null | undefined) ?? null
   }
 
   // A new collection is written in the main language.
@@ -325,6 +358,7 @@ export async function createCategory(input: CreateCategoryInput): Promise<HelpCe
       segmentIds: input.segmentIds ? await validateSegmentIds(input.segmentIds) : [],
       position: input.position ?? 0,
       parentId: (input.parentId as KbCategoryId) ?? null,
+      projectId,
       icon: input.icon ?? null,
     })
     .returning()
@@ -352,17 +386,31 @@ export async function updateCategory(
   if (input.position !== undefined) updateData.position = input.position
   if (input.icon !== undefined) updateData.icon = input.icon ?? null
 
-  if (input.parentId !== undefined) {
-    const flat = await db.query.helpCenterCategories.findMany({
-      where: isNull(helpCenterCategories.deletedAt),
-      columns: { id: true, parentId: true },
-    })
-    validateHierarchyConstraint({
-      flat: flat as Array<{ id: string; parentId: string | null }>,
-      movingId: id,
-      newParentId: (input.parentId as string | null) ?? null,
-    })
-    updateData.parentId = (input.parentId as KbCategoryId) ?? null
+  // The project the collection and its subtree end up in, when it changes: the new
+  // parent's for a collection moved under one; the given one for a top-level
+  // collection; a child's own request is ignored.
+  let subtree: { flat: CategoryProjectRow[]; projectId: ProjectId | null } | null = null
+  if (input.parentId !== undefined || input.projectId !== undefined) {
+    const flat = await loadCategoryProjects()
+    if (input.parentId !== undefined) {
+      validateHierarchyConstraint({
+        flat,
+        movingId: id,
+        newParentId: (input.parentId as string | null) ?? null,
+      })
+      updateData.parentId = (input.parentId as KbCategoryId) ?? null
+    }
+    const parentId =
+      input.parentId !== undefined
+        ? input.parentId
+        : (flat.find((row) => row.id === id)?.parentId ?? null)
+    if (input.parentId) {
+      subtree = { flat, projectId: projectOf(flat, input.parentId) }
+    } else if (!parentId && input.projectId !== undefined) {
+      await assertProjectAssignable(input.projectId as ProjectId | null)
+      subtree = { flat, projectId: (input.projectId as ProjectId | null) ?? null }
+    }
+    if (subtree) updateData.projectId = subtree.projectId
   }
 
   const [updated] = await db
@@ -372,6 +420,7 @@ export async function updateCategory(
     .returning()
 
   if (!updated) throw new NotFoundError('CATEGORY_NOT_FOUND', `Category ${id} not found`)
+  if (subtree) await moveDescendantsToProject(subtree.flat, id, subtree.projectId)
   return updated
 }
 

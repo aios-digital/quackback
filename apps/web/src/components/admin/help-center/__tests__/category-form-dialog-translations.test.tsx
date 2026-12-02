@@ -52,6 +52,21 @@ vi.mock('@/lib/server/functions/help-center-translations', () => ({
   deleteCategoryTranslationFn: vi.fn(),
 }))
 
+// The project select reads the feature flag and the project list; a stub stands in for it.
+vi.mock('@/components/admin/settings/projects/project-select', () => ({
+  ProjectSelect: ({
+    value,
+    onChange,
+  }: {
+    value: string | null | undefined
+    onChange: (projectId: string | null) => void
+  }) => (
+    <button type="button" onClick={() => onChange('project_b')}>
+      {`project:${value ?? 'default'}`}
+    </button>
+  ),
+}))
+
 import { CategoryFormDialog } from '../category-form-dialog'
 
 afterEach(cleanup)

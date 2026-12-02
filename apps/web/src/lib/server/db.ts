@@ -409,6 +409,8 @@ export {
   RESTORE_SETTLEMENT_AUDIT_EVENT,
   // Schema tables - sso recovery codes
   ssoRecoveryCode,
+  // Schema tables - projects
+  projects,
   // Schema tables - segments
   segments,
   segmentsRelations,

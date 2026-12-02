@@ -27,6 +27,8 @@ export const createCategorySchema = z.object({
   segmentIds: z.array(z.string()).max(100).optional(),
   position: z.number().int().min(0).optional(),
   parentId: z.string().nullable().optional(),
+  /** The project (multipleProjects); a collection under a parent follows the parent's. */
+  projectId: z.string().nullable().optional(),
   icon: z.string().max(50).nullable().optional(),
 })
 
@@ -39,6 +41,8 @@ export const updateCategorySchema = z.object({
   segmentIds: z.array(z.string()).max(100).optional(),
   position: z.number().int().min(0).optional(),
   parentId: z.string().nullable().optional(),
+  /** The project (multipleProjects); a collection under a parent follows the parent's. */
+  projectId: z.string().nullable().optional(),
   icon: z.string().max(50).nullable().optional(),
 })
 

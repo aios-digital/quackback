@@ -14,6 +14,7 @@ import {
 import { relations, sql } from 'drizzle-orm'
 import { typeIdWithDefault, typeIdColumn, typeIdColumnNullable } from '@quackback/ids/drizzle'
 import { principal } from './auth'
+import { projects } from './projects'
 import type { TiptapContent } from '../types'
 
 const tsvector = customType<{ data: string }>({
@@ -105,6 +106,10 @@ export const helpCenterCategories = pgTable(
      * version in the new one.
      */
     locale: text('locale').notNull().default('en'),
+    // The project this collection belongs to; null = the default project. A child takes its parent's.
+    projectId: typeIdColumnNullable('project')('project_id').references(() => projects.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -115,6 +120,7 @@ export const helpCenterCategories = pgTable(
     index('kb_categories_position_idx').on(table.position),
     index('kb_categories_deleted_at_idx').on(table.deletedAt),
     index('kb_categories_parent_id_idx').on(table.parentId),
+    index('kb_categories_project_id_idx').on(table.projectId),
   ]
 )
 

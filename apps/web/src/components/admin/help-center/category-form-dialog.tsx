@@ -26,6 +26,7 @@ import {
   useCategoryIconMap,
 } from '@/components/help-center/category-icon'
 import { SegmentMultiSelect } from '@/components/admin/segments/segment-multi-select'
+import { ProjectSelect } from '@/components/admin/settings/projects/project-select'
 import { cn } from '@/lib/shared/utils'
 import { listSegmentsFn } from '@/lib/server/functions/admin'
 import { useCreateCategory, useUpdateCategory } from '@/lib/client/mutations/help-center'
@@ -97,6 +98,8 @@ interface CategoryFormDialogProps {
     isPublic: boolean
     segmentIds: string[]
     parentId: KbCategoryId | null
+    /** The project (multipleProjects); null = the default project. */
+    projectId?: string | null
   }
   /** Pre-selected parent when creating a new category (ignored if initialValues is set). */
   defaultParentId?: KbCategoryId | null
@@ -120,6 +123,7 @@ export function CategoryFormDialog({
   const [isPublic, setIsPublic] = useState(true)
   const [segmentIds, setSegmentIds] = useState<string[]>([])
   const [parentId, setParentId] = useState<KbCategoryId | null>(null)
+  const [projectId, setProjectId] = useState<string | null | undefined>(undefined)
   const [iconPickerOpen, setIconPickerOpen] = useState(false)
   const [iconSearch, setIconSearch] = useState('')
 
@@ -133,6 +137,7 @@ export function CategoryFormDialog({
       setIsPublic(initialValues?.isPublic ?? true)
       setSegmentIds(initialValues?.segmentIds ?? [])
       setParentId(initialValues?.parentId ?? defaultParentId ?? null)
+      setProjectId(initialValues?.projectId)
     }
   }, [open, initialValues, defaultParentId])
 
@@ -184,6 +189,8 @@ export function CategoryFormDialog({
     const trimmedName = name.trim()
     const trimmedDesc = description.trim()
     if (!trimmedName) return
+    // Only a top-level collection chooses its project; a child follows its parent.
+    const projectChange = parentId === null && projectId !== undefined ? { projectId } : {}
 
     if (isEdit) {
       await updateCategory.mutateAsync({
@@ -194,6 +201,7 @@ export function CategoryFormDialog({
         isPublic,
         segmentIds: isPublic ? segmentIds : [],
         parentId,
+        ...projectChange,
       })
     } else {
       const result = await createCategory.mutateAsync({
@@ -203,6 +211,7 @@ export function CategoryFormDialog({
         isPublic,
         segmentIds: isPublic ? segmentIds : [],
         parentId,
+        ...projectChange,
       })
       onCreated?.(result.id)
     }
@@ -308,6 +317,14 @@ export function CategoryFormDialog({
               Maximum depth is {MAX_CATEGORY_DEPTH} levels. Parents that would exceed it are hidden.
             </p>
           </div>
+
+          {parentId === null && (
+            <ProjectSelect
+              id="category-project"
+              value={projectId ?? null}
+              onChange={setProjectId}
+            />
+          )}
 
           <div className="flex items-center justify-between">
             <div>

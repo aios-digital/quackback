@@ -69,6 +69,8 @@ export const SETTINGS_PAGE_ACCESS = {
   // Workspace
   '/admin/settings/general': one(PERMISSIONS.SETTINGS_MANAGE),
   '/admin/settings/domains': any(DOMAINS_PAGE_PERMISSIONS),
+  // Creates, edits and deletes projects (settings.manage); shown only while multipleProjects is on.
+  '/admin/settings/projects': one(PERMISSIONS.SETTINGS_MANAGE),
   '/admin/settings/domains/$domain': any(DOMAINS_PAGE_PERMISSIONS),
   '/admin/settings/email': one(EMAIL_SENDING_PERMISSION),
   // Design needs settings.branding; Custom domains settings.custom_domain.

@@ -3,6 +3,7 @@
  */
 
 import type { Board, BoardSettings, BoardAccess } from '@/lib/server/db'
+import type { ProjectId } from '@quackback/ids'
 
 /**
  * Input for creating a new board.
@@ -17,6 +18,8 @@ export interface CreateBoardInput {
   access?: BoardAccess
   settings?: BoardSettings
   readOnly?: boolean
+  /** The project the board belongs to; null or absent = the default project. */
+  projectId?: ProjectId | null
 }
 
 /**
@@ -31,6 +34,8 @@ export interface UpdateBoardInput {
   description?: string | null
   slug?: string
   settings?: BoardSettings
+  /** The project the board belongs to; null = the default project. */
+  projectId?: ProjectId | null
   /** Set by an admin: posts stay visible, nobody can post, vote or comment. */
   readOnly?: boolean
 }

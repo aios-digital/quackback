@@ -10,7 +10,7 @@ import {
   check,
 } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
-import { typeIdWithDefault, typeIdColumn } from '@quackback/ids/drizzle'
+import { typeIdWithDefault, typeIdColumn, typeIdColumnNullable } from '@quackback/ids/drizzle'
 import {
   type BoardSettings,
   type BoardAccess,
@@ -22,6 +22,7 @@ import {
   DEFAULT_BOARD_ACCESS,
 } from '../types'
 import { postStatuses } from './statuses'
+import { projects } from './projects'
 
 export const boards = pgTable(
   'boards',
@@ -37,6 +38,10 @@ export const boards = pgTable(
     settings: jsonb('settings').$type<BoardSettings>().default({}).notNull(),
     // Set by an admin: posts stay visible, nobody can post, vote or comment.
     readOnly: boolean('read_only').default(false).notNull(),
+    // The project this board belongs to; null = the default project. Only read when multipleProjects is on.
+    projectId: typeIdColumnNullable('project')('project_id').references(() => projects.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     // Soft delete support
@@ -48,6 +53,7 @@ export const boards = pgTable(
       .on(table.slug)
       .where(sql`deleted_at IS NULL`),
     index('boards_deleted_at_idx').on(table.deletedAt),
+    index('boards_project_id_idx').on(table.projectId),
   ]
 )
 
@@ -64,6 +70,9 @@ export const roadmaps = pgTable(
     frequency: text('frequency', { enum: ROADMAP_FREQUENCIES }),
     visibility: text('visibility', { enum: ROADMAP_VISIBILITIES }).default('public').notNull(),
     visibleSegmentIds: jsonb('visible_segment_ids').$type<string[] | null>(),
+    projectId: typeIdColumnNullable('project')('project_id').references(() => projects.id, {
+      onDelete: 'set null',
+    }),
     position: integer('position').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -78,6 +87,7 @@ export const roadmaps = pgTable(
     index('roadmaps_position_idx').on(table.position),
     index('roadmaps_visibility_idx').on(table.visibility),
     index('roadmaps_deleted_at_idx').on(table.deletedAt),
+    index('roadmaps_project_id_idx').on(table.projectId),
     check('roadmaps_type_check', sql`${table.type} IN ('column', 'date')`),
     check(
       'roadmaps_date_source_check',

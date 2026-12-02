@@ -24,7 +24,7 @@ import {
   inArray,
   asc,
 } from '@/lib/server/db'
-import type { BoardId, PostId } from '@quackback/ids'
+import type { BoardId, PostId, ProjectId } from '@quackback/ids'
 import { emitBestEffort } from '@/lib/server/events/emit'
 import { boardCreated, boardDeleted } from '@/lib/server/events/catalogue'
 import { NotFoundError, ValidationError, ConflictError } from '@/lib/shared/errors'
@@ -71,6 +71,7 @@ export function accessToAudience(access: BoardAccess): LegacyBoardAudience {
 import { enforceCountLimit } from '@/lib/server/domains/settings/tier-enforce'
 import { notTestPrincipal } from '@/lib/server/test-data'
 import { logger } from '@/lib/server/logger'
+import { assertProjectAssignable } from '@/lib/server/domains/projects/project.service'
 
 const log = logger.child({ component: 'boards' })
 
@@ -92,6 +93,7 @@ export async function createBoard(input: CreateBoardInput): Promise<Board> {
   if (input.name.length > 100) {
     throw new ValidationError('VALIDATION_ERROR', 'Board name must be 100 characters or less')
   }
+  await assertProjectAssignable(input.projectId)
   if (input.description && input.description.length > 500) {
     throw new ValidationError('VALIDATION_ERROR', 'Description must be 500 characters or less')
   }
@@ -150,6 +152,7 @@ export async function createBoard(input: CreateBoardInput): Promise<Board> {
     description: string | null
     settings: BoardSettings
     readOnly: boolean
+    projectId: ProjectId | null
     access?: BoardAccess
   } = {
     name: input.name.trim(),
@@ -157,6 +160,7 @@ export async function createBoard(input: CreateBoardInput): Promise<Board> {
     description: input.description?.trim() || null,
     settings: input.settings || {},
     readOnly: input.readOnly ?? false,
+    projectId: input.projectId ?? null,
   }
   if (input.access) {
     insertValues.access = input.access
@@ -241,6 +245,10 @@ export async function updateBoard(id: BoardId, input: UpdateBoardInput): Promise
   if (slug !== existingBoard.slug) updateData.slug = slug
   if (input.settings !== undefined) updateData.settings = input.settings
   if (input.readOnly !== undefined) updateData.readOnly = input.readOnly
+  if (input.projectId !== undefined) {
+    await assertProjectAssignable(input.projectId)
+    updateData.projectId = input.projectId
+  }
 
   // Update the board
   const [updatedBoard] = await db

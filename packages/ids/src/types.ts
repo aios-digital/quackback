@@ -150,6 +150,9 @@ export type PostNoteId = TypeId<'post_note'>
 /** Segment ID - e.g., segment_01h455vb4pex5vsknk084sn02q */
 export type SegmentId = TypeId<'segment'>
 
+/** Project ID - e.g., project_01h455vb4pex5vsknk084sn02q */
+export type ProjectId = TypeId<'project'>
+
 /** User attribute definition ID - e.g., user_attr_01h455vb4pex5vsknk084sn02q */
 export type UserAttributeId = TypeId<'user_attr'>
 
@@ -435,6 +438,7 @@ export interface EntityIdMap {
   post_mention: PostMentionId
   post_note: PostNoteId
   segment: SegmentId
+  project: ProjectId
   user_attr: UserAttributeId
   user_tag: UserTagId
   company_attr: CompanyAttributeId

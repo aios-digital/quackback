@@ -45,6 +45,8 @@ export interface RoadmapView {
   frequency: RoadmapFrequency | null
   visibility: RoadmapVisibility
   visibleSegmentIds: SegmentId[] | null
+  /** The project it belongs to (multipleProjects); null = the default project. */
+  projectId?: string | null
   position: number
   columns: Array<{
     id: RoadmapColumnId

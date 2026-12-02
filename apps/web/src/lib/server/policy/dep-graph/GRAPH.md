@@ -60,8 +60,8 @@ Edges (30):
 
 ## 3. Server domains (lib/server/domains)
 
-Nodes (57): activity, admin-overview, ai, analytics, api, api-keys, assistant, attribute-definitions, billing, boards, brand-import, changelog, channel-accounts, channels, comments, companies, company-attributes, conversation, conversation-attributes, conversation-views, domain-proof, embeddings, export, files, help-center, import, inbox, macros, merge-suggestions, moderation, notifications, office-hours, onboarding, plan-limits, platform-credentials, post-tags, post-views, posts, principals, push-devices, roadmaps, roles, segments, sentiment, settings, settings-registry, sla, status, statuses, subscriptions, summary, teams, tickets, user-attributes, users, webhooks, workflows
-Edges (184):
+Nodes (58): activity, admin-overview, ai, analytics, api, api-keys, assistant, attribute-definitions, billing, boards, brand-import, changelog, channel-accounts, channels, comments, companies, company-attributes, conversation, conversation-attributes, conversation-views, domain-proof, embeddings, export, files, help-center, import, inbox, macros, merge-suggestions, moderation, notifications, office-hours, onboarding, plan-limits, platform-credentials, post-tags, post-views, posts, principals, projects, push-devices, roadmaps, roles, segments, sentiment, settings, settings-registry, sla, status, statuses, subscriptions, summary, teams, tickets, user-attributes, users, webhooks, workflows
+Edges (187):
 
 - activity -> principals
 - admin-overview -> changelog
@@ -102,6 +102,7 @@ Edges (184):
 - billing -> settings
 - boards -> plan-limits
 - boards -> posts
+- boards -> projects
 - boards -> settings
 - brand-import -> settings
 - changelog -> ai
@@ -156,6 +157,7 @@ Edges (184):
 - help-center -> api
 - help-center -> plan-limits
 - help-center -> principals
+- help-center -> projects
 - help-center -> settings
 - import -> plan-limits
 - import -> principals
@@ -197,6 +199,7 @@ Edges (184):
 - principals -> settings
 - principals -> teams
 - roadmaps -> posts
+- roadmaps -> projects
 - roles -> plan-limits
 - roles -> settings
 - sentiment -> ai

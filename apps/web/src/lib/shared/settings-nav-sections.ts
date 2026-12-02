@@ -227,6 +227,7 @@ export function buildNavSections(
           // Adding a domain is the setup on the page itself; custom domains are on Portal.
           overview: { owner: PERMISSIONS.SETTINGS_MANAGE },
         },
+        ...(flags?.multipleProjects ? [navPage('/admin/settings/projects')] : []),
         navPage('/admin/settings/email'),
         {
           label: SETTINGS_PAGES['/admin/settings/notifications'].label,

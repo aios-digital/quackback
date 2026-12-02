@@ -204,6 +204,7 @@ export function HelpCenterList() {
                 isPublic: categoryDialogState.category.isPublic,
                 segmentIds: categoryDialogState.category.segmentIds,
                 parentId: categoryDialogState.category.parentId,
+                projectId: categoryDialogState.category.projectId ?? null,
               }
             : undefined
         }

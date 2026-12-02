@@ -196,6 +196,7 @@ export const inviteIdSchema = typeIdSchema(ID_PREFIXES.invite)
 export const domainIdSchema = typeIdSchema(ID_PREFIXES.domain)
 export const workspaceDomainIdSchema = typeIdSchema(ID_PREFIXES.workspace_domain)
 export const segmentIdSchema = typeIdSchema(ID_PREFIXES.segment)
+export const projectIdSchema = typeIdSchema(ID_PREFIXES.project)
 export const importRunIdSchema = typeIdSchema(ID_PREFIXES.import_run)
 export const exportRunIdSchema = typeIdSchema(ID_PREFIXES.export_run)
 

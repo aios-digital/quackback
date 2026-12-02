@@ -55,6 +55,7 @@ export function useCreateBoard() {
         access: accessForPreset(input.preset ?? 'public'),
         settings: {},
         readOnly: false,
+        projectId: (input.projectId ?? null) as Board['projectId'],
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,
@@ -105,6 +106,9 @@ export function useUpdateBoard() {
             ...(input.description !== undefined && { description: input.description }),
             ...(optimisticSettings !== undefined && { settings: optimisticSettings }),
             ...(input.readOnly !== undefined && { readOnly: input.readOnly }),
+            ...(input.projectId !== undefined && {
+              projectId: input.projectId as Board['projectId'],
+            }),
             updatedAt: new Date(),
           }
         })
@@ -118,6 +122,9 @@ export function useUpdateBoard() {
           ...(input.description !== undefined && { description: input.description }),
           ...(optimisticSettings !== undefined && { settings: optimisticSettings }),
           ...(input.readOnly !== undefined && { readOnly: input.readOnly }),
+          ...(input.projectId !== undefined && {
+            projectId: input.projectId as Board['projectId'],
+          }),
           updatedAt: new Date(),
         })
       }

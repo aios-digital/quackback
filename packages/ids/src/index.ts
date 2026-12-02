@@ -117,6 +117,7 @@ export type {
   NotificationId,
   // User segmentation
   SegmentId,
+  ProjectId,
   UserAttributeId,
   CompanyAttributeId,
   UserTagId,
@@ -244,6 +245,7 @@ export {
   domainIdSchema,
   workspaceDomainIdSchema,
   segmentIdSchema,
+  projectIdSchema,
   importRunIdSchema,
   exportRunIdSchema,
   // Pre-built strict schemas - feedback aggregation

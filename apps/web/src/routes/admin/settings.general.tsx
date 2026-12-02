@@ -199,6 +199,27 @@ function GeneralSettingsPage() {
         </SettingRows>
       </SettingsCard>
 
+      <SettingsCard
+        title="Projects"
+        description="Serve several apps from one portal, each with its own boards, roadmap and help center collections."
+      >
+        <SettingRows>
+          <SettingRow
+            label="Enable Multiple Projects"
+            description="Adds a Projects page to Settings and a Project choice on boards, roadmaps and help center collections. Turning it off keeps your projects and shows everything together again."
+            htmlFor="multiple-projects"
+            control={
+              <Switch
+                id="multiple-projects"
+                checked={localFlags.multipleProjects === true}
+                onCheckedChange={(checked) => productMutation.mutate({ multipleProjects: checked })}
+                disabled={productMutation.isPending}
+              />
+            }
+          />
+        </SettingRows>
+      </SettingsCard>
+
       <WorkspaceDataCard />
 
       <WorkspaceDangerCard

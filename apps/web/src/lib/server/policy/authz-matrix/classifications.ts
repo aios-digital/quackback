@@ -178,6 +178,15 @@ export const BARE_GATE_CLASSIFICATIONS: Record<string, Classification> = {
     ],
     'read-only From line: an admin, or the manager of the product that sends that kind of email'
   ),
+  'lib/server/functions/projects.ts::listProjectsFn': DYNAMIC_PERMISSION(
+    [
+      PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.BOARD_MANAGE,
+      PERMISSIONS.ROADMAP_MANAGE,
+      PERMISSIONS.HELP_CENTER_MANAGE,
+    ],
+    'the project list feeds the project select of the board, roadmap and collection forms, so a holder of any of those permissions reads it'
+  ),
   'lib/server/functions/assistant-connectors.ts::createConnectorFn': DYNAMIC_PERMISSION(
     [PERMISSIONS.AI_CUSTOMER_MANAGE, PERMISSIONS.AI_TEAMMATE_MANAGE],
     'either AI permission opens it, and assigning to an agent also requires that agent AI permission'

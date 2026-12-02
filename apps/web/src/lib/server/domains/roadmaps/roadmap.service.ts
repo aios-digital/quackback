@@ -17,6 +17,7 @@ import type { PostTagId, RoadmapId, RoadmapColumnId } from '@quackback/ids'
 import { isUniqueViolation, nextPosition, positionCaseSql } from '@/lib/server/utils'
 import { NotFoundError, ValidationError, ConflictError } from '@/lib/shared/errors'
 import { roadmapBaseFilterSchema } from '@/lib/shared/roadmap-config'
+import { assertProjectAssignable } from '@/lib/server/domains/projects/project.service'
 import { roadmapViewFilter, isTeamActor, type Actor, ANONYMOUS_ACTOR } from '@/lib/server/policy'
 import type {
   CreateRoadmapColumnInput,
@@ -143,6 +144,7 @@ export async function createRoadmap(input: CreateRoadmapInput): Promise<RoadmapW
     )
   }
   validateConfig(input)
+  await assertProjectAssignable(input.projectId)
 
   const existing = await db.query.roadmaps.findFirst({
     where: and(eq(roadmaps.slug, input.slug), isNull(roadmaps.deletedAt)),
@@ -170,6 +172,7 @@ export async function createRoadmap(input: CreateRoadmapInput): Promise<RoadmapW
           visibility,
           visibleSegmentIds: visibility === 'segment' ? input.visibleSegmentIds : null,
           position,
+          projectId: input.projectId ?? null,
         })
         .returning()
 
@@ -210,6 +213,7 @@ export async function updateRoadmap(
     throw new ValidationError('VALIDATION_ERROR', 'Name must be 100 characters or less')
   }
   validateConfig(input, current)
+  await assertProjectAssignable(input.projectId)
 
   const type = input.type ?? current.type
   const visibility = input.visibility ?? current.visibility
@@ -241,6 +245,7 @@ export async function updateRoadmap(
                   : null,
             }
           : {}),
+        ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
         updatedAt: new Date(),
       })
       .where(eq(roadmaps.id, id))

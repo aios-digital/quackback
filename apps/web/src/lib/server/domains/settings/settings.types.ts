@@ -1290,6 +1290,9 @@ export interface FeatureFlags {
   /** Not a module: hide the "Powered by" badge and link to the source instead
    *  (needs SOURCE_CODE_URL; without it the badge stays). */
   hidePoweredBy: boolean
+  /** Not a module: the portal can serve several apps, each a project with its own
+   *  boards, roadmap and help center collections, at /<project>/... */
+  multipleProjects: boolean
 }
 
 /**
@@ -1366,6 +1369,7 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   supportTickets: false,
   statusPage: false,
   hidePoweredBy: false,
+  multipleProjects: false,
 }
 
 /**

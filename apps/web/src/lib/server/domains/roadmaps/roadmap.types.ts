@@ -10,6 +10,7 @@ import type {
   BoardId,
   PostTagId,
   SegmentId,
+  ProjectId,
 } from '@quackback/ids'
 import type {
   RoadmapBaseFilter,
@@ -43,6 +44,8 @@ export interface CreateRoadmapInput {
   visibility?: RoadmapVisibility
   visibleSegmentIds?: SegmentId[] | null
   columns?: RoadmapColumnInput[]
+  /** The project the roadmap belongs to; null or absent = the default project. */
+  projectId?: ProjectId | null
 }
 
 /**
@@ -58,6 +61,8 @@ export interface UpdateRoadmapInput {
   visibility?: RoadmapVisibility
   visibleSegmentIds?: SegmentId[] | null
   columns?: RoadmapColumnInput[]
+  /** The project the roadmap belongs to; null or absent = the default project. */
+  projectId?: ProjectId | null
 }
 
 /**

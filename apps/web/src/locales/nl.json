@@ -1462,6 +1462,7 @@
   "ask.destination.settings_ticket-statuses": "Ticketstatussen",
   "ask.destination.settings_general": "Algemeen",
   "ask.destination.settings_domains": "Domeinen",
+  "ask.destination.settings_projects": "Projecten",
   "ask.destination.settings_portal_custom-domains": "Aangepaste domeinen",
   "ask.destination.settings_email": "E-mail",
   "ask.destination.settings_widget": "Widget",

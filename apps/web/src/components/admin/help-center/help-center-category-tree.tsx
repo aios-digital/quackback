@@ -16,6 +16,8 @@ export interface TreeCategory {
   icon: string | null
   isPublic: boolean
   segmentIds: string[]
+  /** The project (multipleProjects); null = the default project. */
+  projectId?: string | null
   articleCount: number
   recursiveArticleCount: number
 }

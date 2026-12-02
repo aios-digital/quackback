@@ -4,6 +4,7 @@ import type {
   BoardId,
   PostStatusId,
   PostTagId,
+  ProjectId,
   RoadmapColumnId,
   RoadmapId,
   SegmentId,
@@ -55,6 +56,8 @@ const roadmapConfigFields = {
   frequency: roadmapFrequencySchema.nullable().optional(),
   visibility: roadmapVisibilitySchema.optional(),
   visibleSegmentIds: z.array(segmentIdInputSchema).nullable().optional(),
+  // The project it belongs to (multipleProjects); null = the default project.
+  projectId: z.string().nullable().optional(),
   columns: z.array(roadmapColumnInputSchema).optional(),
 }
 
@@ -150,6 +153,7 @@ function serializeRoadmap(roadmap: RoadmapWithColumns) {
     visibility: roadmap.visibility,
     visibleSegmentIds: roadmap.visibleSegmentIds,
     position: roadmap.position,
+    projectId: roadmap.projectId ? String(roadmap.projectId) : null,
     columns: roadmap.columns.map((column) => ({
       id: String(column.id),
       roadmapId: String(column.roadmapId),
@@ -189,6 +193,7 @@ export const createRoadmapFn = createServerFn({ method: 'POST' })
         ...data,
         baseFilter: data.baseFilter as RoadmapBaseFilter | undefined,
         visibleSegmentIds: data.visibleSegmentIds as SegmentId[] | null | undefined,
+        projectId: data.projectId as ProjectId | null | undefined,
         columns: parsedColumns(data.columns),
       })
     )
@@ -208,6 +213,7 @@ export const updateRoadmapFn = createServerFn({ method: 'POST' })
         frequency: data.frequency,
         visibility: data.visibility,
         visibleSegmentIds: data.visibleSegmentIds as SegmentId[] | null | undefined,
+        projectId: data.projectId as ProjectId | null | undefined,
         columns: parsedColumns(data.columns),
       })
     )

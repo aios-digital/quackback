@@ -4,7 +4,7 @@
 
 import { z } from 'zod'
 import { createServerFn } from '@tanstack/react-start'
-import type { BoardId } from '@quackback/ids'
+import type { BoardId, ProjectId } from '@quackback/ids'
 import type { BoardSettings } from '@/lib/server/db'
 import { requireAuth } from './auth-helpers'
 import { db, boards, eq } from '@/lib/server/db'
@@ -43,6 +43,8 @@ const createBoardSchema = z.object({
   // (authenticated, segments[], asymmetric matrices) land via
   // updateBoardAccessFn after the board exists — admin-only, audited.
   preset: boardPresetSchema.default('public'),
+  // The project it belongs to (multipleProjects); absent or null = the default project.
+  projectId: z.string().nullable().optional(),
 })
 
 const getBoardSchema = z.object({
@@ -65,6 +67,7 @@ const updateBoardSchema = z.object({
   // visibility despite the access-control split.
   settings: boardSettingsSchema.optional(),
   readOnly: z.boolean().optional(),
+  projectId: z.string().nullable().optional(),
 })
 
 const deleteBoardSchema = z.object({
@@ -180,6 +183,7 @@ export const createBoardFn = createServerFn({ method: 'POST' })
       name: data.name,
       description: data.description,
       access: accessForPreset(data.preset),
+      projectId: data.projectId as ProjectId | null | undefined,
     })
     log.info({ board_id: board.id }, 'board created')
     return serializeBoard(board)
@@ -204,6 +208,7 @@ export const updateBoardFn = createServerFn({ method: 'POST' })
       description: data.description,
       settings: data.settings as BoardSettings | undefined,
       readOnly: data.readOnly,
+      projectId: data.projectId as ProjectId | null | undefined,
     })
 
     log.info({ board_id: board.id }, 'board updated')

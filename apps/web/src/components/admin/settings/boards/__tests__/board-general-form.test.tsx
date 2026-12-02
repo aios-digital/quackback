@@ -18,6 +18,21 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
 }))
 
+// The project select reads the feature flag and the project list; a stub shows what the form gives it.
+vi.mock('@/components/admin/settings/projects/project-select', () => ({
+  ProjectSelect: ({
+    value,
+    onChange,
+  }: {
+    value: string | null | undefined
+    onChange: (projectId: string | null) => void
+  }) => (
+    <button type="button" onClick={() => onChange('project_b')}>
+      {`project:${value ?? 'default'}`}
+    </button>
+  ),
+}))
+
 import { BoardGeneralForm } from '../board-general-form'
 
 const board = {
@@ -39,6 +54,19 @@ async function edit(label: string, value: string) {
     fireEvent.blur(field)
   })
 }
+
+describe('<BoardGeneralForm> project', () => {
+  it('shows the board project and saves a new one on its own', () => {
+    render(<BoardGeneralForm board={{ ...board, projectId: 'project_a' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'project:project_a' }))
+    expect(mutate).toHaveBeenCalledWith({ id: board.id, projectId: 'project_b' })
+  })
+
+  it('shows the default project for a board without one', () => {
+    render(<BoardGeneralForm board={board} />)
+    expect(screen.getByRole('button', { name: 'project:default' })).toBeTruthy()
+  })
+})
 
 describe('<BoardGeneralForm> autosave', () => {
   it('has no Save button', () => {
