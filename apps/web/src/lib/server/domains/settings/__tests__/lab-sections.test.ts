@@ -12,11 +12,24 @@ import {
   resolveFeatureFlags,
 } from '../settings.types'
 
+/** Workspace options kept in featureFlags that are not a product module. */
+const NON_PRODUCT_FLAGS: string[] = ['hidePoweredBy']
+
 describe('feature flag settings layout', () => {
   it('places every remaining flag on exactly one product', () => {
     const productFlags = PRODUCT_DEFINITIONS.flatMap((product) => [...product.featureFlags])
     expect(new Set(productFlags).size).toBe(productFlags.length)
-    expect([...productFlags].sort()).toEqual(Object.keys(DEFAULT_FEATURE_FLAGS).sort())
+    const productFlagKeys = Object.keys(DEFAULT_FEATURE_FLAGS).filter(
+      (key) => !NON_PRODUCT_FLAGS.includes(key)
+    )
+    expect([...productFlags].sort()).toEqual(productFlagKeys.sort())
+  })
+
+  it('keeps the hide-Powered-by option off by default and resolves it from storage', () => {
+    expect(DEFAULT_FEATURE_FLAGS.hidePoweredBy).toBe(false)
+    expect(resolveFeatureFlags(null).hidePoweredBy).toBe(false)
+    expect(resolveFeatureFlags(JSON.stringify({ hidePoweredBy: true })).hidePoweredBy).toBe(true)
+    expect(resolveFeatureFlags(JSON.stringify({ hidePoweredBy: 'yes' })).hidePoweredBy).toBe(false)
   })
 
   it('drops a stored Copilot on Home value from the retired Labs switch', () => {

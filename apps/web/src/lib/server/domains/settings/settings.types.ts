@@ -1287,6 +1287,9 @@ export interface FeatureFlags {
   /** Status page: public/private/segment-scoped service status with incidents,
    *  maintenance windows, uptime history, and subscriber notifications. */
   statusPage: boolean
+  /** Not a module: hide the "Powered by" badge and link to the source instead
+   *  (needs SOURCE_CODE_URL; without it the badge stays). */
+  hidePoweredBy: boolean
 }
 
 /**
@@ -1362,6 +1365,7 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   supportInbox: false,
   supportTickets: false,
   statusPage: false,
+  hidePoweredBy: false,
 }
 
 /**

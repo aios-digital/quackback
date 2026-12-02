@@ -178,6 +178,27 @@ function GeneralSettingsPage() {
         </SettingRows>
       </SettingsCard>
 
+      <SettingsCard
+        title="Attribution"
+        description="Replace the Powered by Quackback badge with a link to this site's source code."
+      >
+        <SettingRows>
+          <SettingRow
+            label="Link to the source code instead of Powered by"
+            description="Hides the badge on the portal, widget and emails and shows a Source code link where it was. It takes effect only when the server's SOURCE_CODE_URL is set to an https address; until then the badge stays."
+            htmlFor="hide-powered-by"
+            control={
+              <Switch
+                id="hide-powered-by"
+                checked={localFlags.hidePoweredBy === true}
+                onCheckedChange={(checked) => productMutation.mutate({ hidePoweredBy: checked })}
+                disabled={productMutation.isPending}
+              />
+            }
+          />
+        </SettingRows>
+      </SettingsCard>
+
       <WorkspaceDataCard />
 
       <WorkspaceDangerCard

@@ -118,6 +118,8 @@ interface WidgetShellProps {
   titleAlerts?: boolean
   /** Self-hosted always shows the badge. Cloud hides it only after purchase. */
   showPoweredBy?: boolean
+  /** Source link shown in place of the badge when the workspace hides it. */
+  sourceCodeUrl?: string | null
   children: ReactNode
 }
 
@@ -139,6 +141,7 @@ export function WidgetShell({
   replyAlerts = 'preview',
   titleAlerts = false,
   showPoweredBy = true,
+  sourceCodeUrl = null,
   children,
 }: WidgetShellProps) {
   const intl = useIntl()
@@ -154,10 +157,8 @@ export function WidgetShell({
   // Total unread across all the visitor's conversations, for the Messages tab
   // badge (only fetched when that tab is actually shown).
   const messagesOn = enabledTabs.messages ?? false
-  const { total: messengerUnreadTotal, newestReplyId: newestUnreadReplyId } = useMessengerUnreadState(
-    messagesOn,
-    { background: messagesOn && titleAlerts }
-  )
+  const { total: messengerUnreadTotal, newestReplyId: newestUnreadReplyId } =
+    useMessengerUnreadState(messagesOn, { background: messagesOn && titleAlerts })
   useRefreshSummaryOnUnreadChange(messengerUnreadTotal, homeEnabled(enabledTabs))
   const messengerUnread = messengerUnreadTotal ?? 0
   // Newly published changelog entries badge the launcher until the visitor
@@ -544,6 +545,17 @@ export function WidgetShell({
                   values={{ brand: <span className="font-medium">Quackback</span> }}
                 />
               </span>
+            </a>
+          </div>
+        ) : sourceCodeUrl ? (
+          <div className="border-t border-border/20 py-2 flex items-center justify-center">
+            <a
+              href={sourceCodeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-muted-foreground hover:text-foreground transition-all"
+            >
+              <FormattedMessage id="widget.shell.sourceCode" defaultMessage="Source code" />
             </a>
           </div>
         ) : null}

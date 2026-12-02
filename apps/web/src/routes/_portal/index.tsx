@@ -87,7 +87,7 @@ export const Route = createFileRoute('/_portal/')({
       portalQueries.portalData(portalDataParams(searchParams, session?.user?.id))
     )
 
-    const showPoweredBy = await getShowPoweredByFn()
+    const { showBadge: showPoweredBy, sourceUrl: sourceCodeUrl } = await getShowPoweredByFn()
     return {
       // Only head()-critical scalars ride in loader data now. The full settings
       // copy (`org`) and `session` used to be returned here too — both already
@@ -98,6 +98,7 @@ export const Route = createFileRoute('/_portal/')({
       workspaceName: org.name,
       canonicalUrl: pageCanonical('feedback', '/', context),
       showPoweredBy,
+      sourceCodeUrl,
     }
   },
   head: ({ loaderData }) => {
@@ -122,7 +123,7 @@ export const Route = createFileRoute('/_portal/')({
 })
 
 function PublicPortalPage() {
-  const { showPoweredBy } = Route.useLoaderData()
+  const { showPoweredBy, sourceCodeUrl } = Route.useLoaderData()
   const settings = useWorkspaceSettings()
   // Input typed while the feed loads is carried only within this visit's feed.
   const [feedHandoff] = useState(createFeedHandoff)
@@ -136,7 +137,13 @@ function PublicPortalPage() {
           fallback={
             <PortalFeedSkeleton
               poweredBy={
-                showPoweredBy ? <PortalPoweredBy workspaceSlug={settings?.slug ?? ''} /> : null
+                showPoweredBy || sourceCodeUrl ? (
+                  <PortalPoweredBy
+                    workspaceSlug={settings?.slug ?? ''}
+                    showBadge={showPoweredBy}
+                    sourceCodeUrl={sourceCodeUrl}
+                  />
+                ) : null
               }
             />
           }
@@ -171,7 +178,7 @@ function PortalHero() {
 function PortalFeed() {
   const session = useSessionContext()
   const settings = useWorkspaceSettings()
-  const { showPoweredBy } = Route.useLoaderData()
+  const { showPoweredBy, sourceCodeUrl } = Route.useLoaderData()
   const liveSearch = Route.useSearch()
   // This query only seeds the first render. Later filter changes belong to
   // the feed's own query, which keeps the page on screen while it loads;
@@ -238,6 +245,7 @@ function PortalFeed() {
       searchMode={'searchMode' in portalData.posts ? portalData.posts.searchMode : undefined}
       postsFilters={search}
       showPoweredBy={showPoweredBy}
+      sourceCodeUrl={sourceCodeUrl}
     />
   )
 }

@@ -1,7 +1,35 @@
 import { FormattedMessage } from 'react-intl'
 
-/** The "Powered by Quackback" badge under the portal's filter panel. */
-export function PortalPoweredBy({ workspaceSlug }: { workspaceSlug?: string }) {
+/**
+ * The footer under the portal's filter panel: the "Powered by Quackback" badge,
+ * or, when the workspace hides it, a link to the running fork's source in its
+ * place. Renders nothing when the badge is hidden and no source is offered.
+ */
+export function PortalPoweredBy({
+  workspaceSlug,
+  showBadge = true,
+  sourceCodeUrl,
+}: {
+  workspaceSlug?: string
+  showBadge?: boolean
+  /** https URL of the source; shown only when the badge is hidden. */
+  sourceCodeUrl?: string | null
+}) {
+  if (!showBadge) {
+    if (!sourceCodeUrl) return null
+    return (
+      <div className="flex justify-center">
+        <a
+          href={sourceCodeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center text-[11px] font-medium text-muted-foreground hover:text-foreground transition-all px-2.5 py-1 rounded-full bg-muted/50 hover:bg-muted border border-transparent hover:border-border/50"
+        >
+          <FormattedMessage id="portal.sourceCode.link" defaultMessage="Source code" />
+        </a>
+      </div>
+    )
+  }
   return (
     <div className="flex justify-center">
       <a

@@ -683,11 +683,12 @@ async function sendEmail(
     attachments?: EmailAttachment[]
   } & ThreadingOptions
 ): Promise<EmailResult> {
-  const showPoweredBy = await resolveEmailPoweredBy()
+  const { showBadge, sourceUrl } = await resolveEmailPoweredBy()
   return dispatch({
     ...options,
     react: createElement(EmailPoweredByProvider, {
-      value: showPoweredBy,
+      value: showBadge,
+      sourceUrl,
       children: options.react,
     }),
   })

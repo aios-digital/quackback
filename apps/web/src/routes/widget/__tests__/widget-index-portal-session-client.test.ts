@@ -10,7 +10,7 @@ vi.mock('@/lib/server/functions/widget/portal-origin', () => ({
   getWidgetPortalOriginFn: vi.fn(async () => 'https://portal.example'),
 }))
 vi.mock('@/lib/server/functions/powered-by', () => ({
-  getShowPoweredByFn: vi.fn(async () => true),
+  getShowPoweredByFn: vi.fn(async () => ({ showBadge: true, sourceUrl: null })),
 }))
 
 const { widgetPortalSessionReusedFn } = await import('@/lib/server/functions/widget/portal-session')

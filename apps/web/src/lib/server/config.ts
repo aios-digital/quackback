@@ -288,6 +288,9 @@ const configSchema = z
 
     // Browser reader sidecar (optional): Import your brand renders sites with it.
     // Never refuses a start: a bad value only leaves Import on its static reader.
+    // Public https URL of the running fork's source. Read by the hidePoweredBy option; a
+    // missing or non-https value never refuses a start (the badge simply stays).
+    sourceCodeUrl: z.string().optional(),
     browserUrl: z.string().optional(),
     browserToken: z.string().optional(),
 
@@ -477,6 +480,7 @@ function buildConfigFromEnv(): unknown {
     userContentUrl: env('USER_CONTENT_URL'),
 
     // Browser reader
+    sourceCodeUrl: env('SOURCE_CODE_URL'),
     browserUrl: env('QUACKBACK_BROWSER_URL'),
     browserToken: env('QUACKBACK_BROWSER_TOKEN'),
 
@@ -748,6 +752,11 @@ export const config = {
     const cfg = loadConfig()
     if (cfg.tenancyMode === 'pooled' || !cfg.userContentUrl) return undefined
     return parseUserContentOrigin(cfg.userContentUrl) ?? undefined
+  },
+
+  /** Public https URL of the running fork's source (hidePoweredBy option); unset by default. */
+  get sourceCodeUrl(): string | undefined {
+    return loadConfig().sourceCodeUrl
   },
 
   // Browser reader

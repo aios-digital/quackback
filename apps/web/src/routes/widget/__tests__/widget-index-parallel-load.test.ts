@@ -11,7 +11,7 @@ let calledBeforePortalDataSettled = false
 vi.mock('@/lib/server/functions/powered-by', () => ({
   getShowPoweredByFn: vi.fn(async () => {
     calledBeforePortalDataSettled = !portalDataSettled
-    return true
+    return { showBadge: true, sourceUrl: null }
   }),
 }))
 

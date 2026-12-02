@@ -100,6 +100,8 @@ interface FeedbackContainerProps {
    */
   boardPermissions?: Record<string, BoardPermission>
   showPoweredBy?: boolean
+  /** Source link shown in place of the badge when the workspace hides it. */
+  sourceCodeUrl?: string | null
   /** Filter panel counts as rendered on the server. */
   facets?: PublicPostFacetCounts | null
   /** How the server-rendered search was widened, if it was. */
@@ -164,6 +166,7 @@ export function FeedbackContainer({
   user,
   boardPermissions,
   showPoweredBy = true,
+  sourceCodeUrl = null,
   facets,
   searchMode: initialSearchMode,
   postsFilters,
@@ -306,7 +309,14 @@ export function FeedbackContainer({
     />
   )
 
-  const poweredBy = showPoweredBy ? <PortalPoweredBy workspaceSlug={workspaceSlug} /> : null
+  const poweredBy =
+    showPoweredBy || sourceCodeUrl ? (
+      <PortalPoweredBy
+        workspaceSlug={workspaceSlug}
+        showBadge={showPoweredBy}
+        sourceCodeUrl={sourceCodeUrl}
+      />
+    ) : null
 
   const posts = flattenPublicPosts(postsData)
   // Dim the list only during an actual filter transition (placeholderData is

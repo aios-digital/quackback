@@ -190,6 +190,7 @@ export const Route = createFileRoute('/widget/')({
     // (name + image only), so the anonymous SSR baseline is correct for everyone.
     let team: { name: string; avatarUrl: string | null }[] = []
     let showPoweredBy = true
+    let sourceCodeUrl: string | null = null
     const [portalData, portalOrigin] = await Promise.all([
       feedbackProductEnabled
         ? queryClient.ensureQueryData(
@@ -259,7 +260,8 @@ export const Route = createFileRoute('/widget/')({
       // Independent of every branch above, so it runs in the same batch
       // rather than adding its own round trip after it.
       getShowPoweredByFn().then((value) => {
-        showPoweredBy = value
+        showPoweredBy = value.showBadge
+        sourceCodeUrl = value.sourceUrl
       }),
     ])
 
@@ -360,6 +362,7 @@ export const Route = createFileRoute('/widget/')({
       // iframe origin, which may differ in self-hosted deployments.
       portalOrigin,
       showPoweredBy,
+      sourceCodeUrl,
     }
   },
   component: WidgetRoute,
@@ -467,6 +470,7 @@ function WidgetPage() {
     team,
     messengerEnabled,
     showPoweredBy,
+    sourceCodeUrl,
   } = Route.useLoaderData()
   const { board: initialBoardSlug } = Route.useSearch()
   const { ensureSession, sessionVersion } = useWidgetAuth()
@@ -993,6 +997,7 @@ function WidgetPage() {
       portalAccess={portalAccess}
       portalOrigin={portalOrigin}
       showPoweredBy={showPoweredBy}
+      sourceCodeUrl={sourceCodeUrl}
       logoUrl={(home?.showLogo ?? true) ? logoUrl : null}
       headerContent={messengerHeader}
       // The hero backdrop belongs to Home only; detail views keep a plain panel.

@@ -79,9 +79,10 @@ export function ensureEmailLogSink(): void {
     void writeOutbound(entry)
   })
   setEmailPoweredByResolver(async () => {
-    const { getCloudConfig } = await import('@/lib/server/domains/settings/cloud/cloud.service')
-    const { shouldShowPoweredBy } = await import('@/lib/server/domains/settings/cloud/powered-by')
-    return shouldShowPoweredBy(await getCloudConfig())
+    const { getPoweredByDisplay } =
+      await import('@/lib/server/domains/settings/cloud/powered-by.service')
+    const { showBadge, sourceUrl } = await getPoweredByDisplay()
+    return { showBadge, sourceUrl }
   })
   setDefaultFromResolver(() => getCurrentWorkspace()?.email.from ?? null)
   // A server shared by many workspaces never lends its own From name to one of

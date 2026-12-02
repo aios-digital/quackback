@@ -10,11 +10,12 @@ import {
   Link,
 } from '@react-email/components'
 import { layout, branding, typography, utils, colors, DEFAULT_LOGO_URL } from './shared-styles'
-import { useEmailShowPoweredBy } from '../powered-by'
+import { useEmailShowPoweredBy, useEmailSourceUrl } from '../powered-by'
 import { ENGLISH_EMAIL, defineEmailMessages, type EmailLocale } from '../i18n'
 
 const M = defineEmailMessages({
   poweredBy: { id: 'email.layout.poweredBy', defaultMessage: 'Powered by Quackback' },
+  sourceCode: { id: 'email.layout.sourceCode', defaultMessage: 'Source code' },
   reasonAuthor: {
     id: 'email.layout.reasonAuthor',
     defaultMessage: 'You received this email because you submitted this feedback.',
@@ -80,6 +81,10 @@ export function EmailLayout({
   const dir = dirProp ?? i18n?.dir
   const fromContext = useEmailShowPoweredBy()
   const showPoweredBy = showPoweredByOverride ?? fromContext
+  // Where the badge was hidden by the workspace, the source is offered instead; a
+  // capability-free template that opted out of the footer adds no anchor either way.
+  const sourceUrl = useEmailSourceUrl()
+  const showSourceLink = showPoweredByOverride === undefined && !showPoweredBy && sourceUrl !== null
   return (
     <Html lang={lang ?? 'en'} dir={dir ?? 'ltr'}>
       <Head />
@@ -108,6 +113,13 @@ export function EmailLayout({
               <Text style={typography.footer}>
                 <Link href="https://quackback.io" style={{ ...utils.link, fontSize: '13px' }}>
                   {(i18n ?? ENGLISH_EMAIL).t(M.poweredBy)}
+                </Link>
+              </Text>
+            ) : null}
+            {showSourceLink && sourceUrl ? (
+              <Text style={typography.footer}>
+                <Link href={sourceUrl} style={{ ...utils.link, fontSize: '13px' }}>
+                  {(i18n ?? ENGLISH_EMAIL).t(M.sourceCode)}
                 </Link>
               </Text>
             ) : null}
