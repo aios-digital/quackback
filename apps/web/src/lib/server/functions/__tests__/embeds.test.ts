@@ -383,7 +383,7 @@ describe('scopeTicketEmbed', () => {
   it('lets a team member see the ticket even when they are not the requester', () => {
     expect(scopeTicketEmbed(TICKET_ROW, teamActor)).toEqual(TICKET_ROW)
   })
-  it("hides the ticket from a team member whose ticket filter leaves it out", () => {
+  it('hides the ticket from a team member whose ticket filter leaves it out', () => {
     expect(scopeTicketEmbed({ ...TICKET_ROW, teamVisible: false }, teamActor)).toBeNull()
   })
   it('hides the ticket from a different visitor principal', () => {
@@ -481,5 +481,23 @@ describe("embed links on each section's own host", () => {
       ON_HOSTS
     )
     expect(internal.url).toBe(`https://feedback.example.com/admin/inbox?i=${TICKET_ROW.id}`)
+  })
+})
+
+describe("an article card's link under its project", () => {
+  it("keeps the prefix of the article category's project", async () => {
+    const card = await resolveEmbed(
+      'article',
+      ARTICLE_INPUT.slug,
+      {} as never,
+      {
+        getArticle: async () => ARTICLE_INPUT,
+        projectSlugForCategory: async () => 'tajer-pro',
+      } as never,
+      BASE
+    )
+    expect(card).toMatchObject({
+      url: expect.stringContaining(`/tajer-pro/hc/articles/${ARTICLE_INPUT.category.slug}/`),
+    })
   })
 })

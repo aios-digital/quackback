@@ -99,8 +99,8 @@ describe('policy invariants — boards', () => {
   it('canViewBoard is deterministic across calls', () => {
     for (const actor of Object.values(actors)) {
       for (const access of accesses) {
-        const a = canViewBoard(actor, { access })
-        const b = canViewBoard(actor, { access })
+        const a = canViewBoard(actor, { projectId: null, access })
+        const b = canViewBoard(actor, { projectId: null, access })
         expect(a.allowed).toBe(b.allowed)
       }
     }
@@ -109,30 +109,34 @@ describe('policy invariants — boards', () => {
   it('team (member/admin) always passes regardless of access tier', () => {
     for (const actor of [actors.member, actors.admin]) {
       for (const access of accesses) {
-        expect(canViewBoard(actor, { access }).allowed).toBe(true)
+        expect(canViewBoard(actor, { projectId: null, access }).allowed).toBe(true)
       }
     }
   })
 
   it('anonymous only passes access.view === "anonymous"', () => {
     for (const access of accesses) {
-      expect(canViewBoard(ANONYMOUS_ACTOR, { access }).allowed).toBe(access.view === 'anonymous')
+      expect(canViewBoard(ANONYMOUS_ACTOR, { projectId: null, access }).allowed).toBe(
+        access.view === 'anonymous'
+      )
     }
   })
 
   it('service principalType is denied by view="authenticated"', () => {
-    expect(canViewBoard(actors.service, { access: mkAccess('authenticated') }).allowed).toBe(false)
+    expect(
+      canViewBoard(actors.service, { projectId: null, access: mkAccess('authenticated') }).allowed
+    ).toBe(false)
   })
 
   it('segment view tier never admits a non-member non-team actor', () => {
     for (const access of accesses.filter((a) => a.view === 'segments')) {
-      expect(canViewBoard(actors.user, { access }).allowed).toBe(false)
+      expect(canViewBoard(actors.user, { projectId: null, access }).allowed).toBe(false)
     }
   })
 
   it('access denials always carry a non-empty reason', () => {
     for (const access of accesses) {
-      const decision = canViewBoard(ANONYMOUS_ACTOR, { access })
+      const decision = canViewBoard(ANONYMOUS_ACTOR, { projectId: null, access })
       if (!decision.allowed) {
         expect(decision.reason.length).toBeGreaterThan(0)
       }

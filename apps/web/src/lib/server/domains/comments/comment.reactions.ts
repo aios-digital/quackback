@@ -70,7 +70,10 @@ export async function addReaction(
   const target = await assertCommentViewable(commentId, actor)
   // Whoever may not comment on the board may not react there, and a read-only
   // board takes no new reactions (taking one back stays allowed).
-  const decision = canReactToComment(actor, { access: target.access })
+  const decision = canReactToComment(actor, {
+    access: target.access,
+    projectId: target.projectId,
+  })
   if (!decision.allowed) throw new ForbiddenError('REACTION_NOT_ALLOWED', decision.reason)
   await assertBoardOpen(target.boardId, target.boardReadOnly)
 

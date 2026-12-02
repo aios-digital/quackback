@@ -78,10 +78,10 @@ const mkAccess = (view: BoardAccess['view'], segmentIds: string[] = []): BoardAc
   moderation: { anonPosts: 'inherit', signedPosts: 'inherit', comments: 'inherit' },
 })
 
-const publicBoard = { access: mkAccess('anonymous') }
-const teamBoard = { access: mkAccess('team') }
-const authBoard = { access: mkAccess('authenticated') }
-const segBoard = { access: mkAccess('segments', ['segment_trusted']) }
+const publicBoard = { projectId: null, access: mkAccess('anonymous') }
+const teamBoard = { projectId: null, access: mkAccess('team') }
+const authBoard = { projectId: null, access: mkAccess('authenticated') }
+const segBoard = { projectId: null, access: mkAccess('segments', ['segment_trusted']) }
 
 // ----------------------------------------------------------------------
 // canViewPost — moderationState matrix on a viewable board
@@ -350,7 +350,7 @@ describe('canCreatePost — board view denied → create denied', () => {
   it('portal user cannot post on segments-only board if they are not a member', () => {
     const decision = canCreatePost(
       portal,
-      { access: mkAccess('segments', ['segment_other']) },
+      { projectId: null, access: mkAccess('segments', ['segment_other']) },
       'none'
     )
     expect(decision.allowed).toBe(false)
@@ -372,7 +372,8 @@ describe('canCreatePost — global default treated as none when undefined', () =
 describe('canCreatePost — tri-state moderation rules resolve against workspace', () => {
   const adminAccess = (
     overrides: Partial<BoardAccess['moderation']> = {}
-  ): { access: BoardAccess } => ({
+  ): { access: BoardAccess; projectId: null } => ({
+    projectId: null,
     access: {
       view: 'anonymous' as AccessTier,
       vote: 'anonymous' as AccessTier,
@@ -438,6 +439,7 @@ describe('canCreatePost — tri-state moderation rules resolve against workspace
 describe('canCreatePost — board.access.submit tier gates submission independent of view', () => {
   it('rejects portal user when submit=team but view=anonymous (admin-curated board)', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -452,6 +454,7 @@ describe('canCreatePost — board.access.submit tier gates submission independen
 
   it('rejects anonymous when submit=authenticated but view=anonymous', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -466,6 +469,7 @@ describe('canCreatePost — board.access.submit tier gates submission independen
 
   it('admits portal user when submit=authenticated', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -480,6 +484,7 @@ describe('canCreatePost — board.access.submit tier gates submission independen
 
   it('rejects portal user not in segment when submit=segments', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -500,6 +505,7 @@ describe('canCreatePost — board.access.submit tier gates submission independen
   // view contradicts the file invariant + mirrors canVotePost/canCreateComment).
   it('rejects a submit-segment member who is not in the view segment', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'segments',
         vote: 'segments',
@@ -618,7 +624,10 @@ describe('canCreateComment — author-only reply policy', () => {
   const AUTHOR_ONLY_DENY = 'Only the post author and team members can reply on this board'
   const OTHER = 'p_other' as PrincipalId
 
-  const authorOnly = (overrides: Partial<BoardAccess> = {}): { access: BoardAccess } => ({
+  const authorOnly = (
+    overrides: Partial<BoardAccess> = {}
+  ): { access: BoardAccess; projectId: null } => ({
+    projectId: null,
     access: { ...mkAccess('anonymous'), replyPolicy: 'author-only', ...overrides },
   })
   const post = (principalId: PrincipalId | null, isCommentsLocked = false) => ({
@@ -754,6 +763,7 @@ describe('canCreateComment — board.access.comment tier gates commenting indepe
 
   it('rejects anon when comment=authenticated even if view=anonymous', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -768,6 +778,7 @@ describe('canCreateComment — board.access.comment tier gates commenting indepe
 
   it('rejects portal user when comment=team even if view=anonymous', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -782,6 +793,7 @@ describe('canCreateComment — board.access.comment tier gates commenting indepe
 
   it('admits team regardless of tier', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'team',
         vote: 'team',
@@ -796,6 +808,7 @@ describe('canCreateComment — board.access.comment tier gates commenting indepe
 
   it('rejects portal user not in segment when comment=segments', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'anonymous',
@@ -818,6 +831,7 @@ describe('canCreateComment — tri-state moderation.comments resolves against wo
   }
 
   const mkBoard = (comments: BoardAccess['moderation']['comments']) => ({
+    projectId: null,
     access: {
       view: 'anonymous',
       vote: 'anonymous',
@@ -887,6 +901,7 @@ describe('canVotePost — per-board vote tier', () => {
   // The modern "Public" preset: anyone can read, but you must sign in
   // to vote.
   const publicViewAuthVoteBoard = {
+    projectId: null,
     access: {
       view: 'anonymous',
       vote: 'authenticated',
@@ -924,6 +939,7 @@ describe('canVotePost — per-board vote tier', () => {
 
   it('allows admin on any board (team always passes both gates)', () => {
     const decision = canVotePost(admin, publishedPost, {
+      projectId: null,
       access: {
         view: 'team',
         vote: 'team',
@@ -939,6 +955,7 @@ describe('canVotePost — per-board vote tier', () => {
   it('allows member on a board with vote=team', () => {
     expect(
       canVotePost(member, publishedPost, {
+        projectId: null,
         access: {
           view: 'anonymous',
           vote: 'team',
@@ -953,6 +970,7 @@ describe('canVotePost — per-board vote tier', () => {
 
   it('allows an actor in the vote segment when board.vote=segments', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'segments',
@@ -967,6 +985,7 @@ describe('canVotePost — per-board vote tier', () => {
 
   it('denies an actor not in the vote segment when board.vote=segments', () => {
     const board = {
+      projectId: null,
       access: {
         view: 'anonymous',
         vote: 'segments',
@@ -1153,6 +1172,7 @@ describe('canVotePost — service principal + composition edges', () => {
     principalId: 'p_other' as PrincipalId,
   }
   const authVoteBoard = {
+    projectId: null,
     access: {
       view: 'anonymous',
       vote: 'authenticated',
@@ -1163,6 +1183,7 @@ describe('canVotePost — service principal + composition edges', () => {
     } satisfies BoardAccess,
   }
   const segVoteBoard = (ids: string[]) => ({
+    projectId: null,
     access: {
       view: 'anonymous',
       vote: 'segments',
@@ -1237,6 +1258,7 @@ describe('canCreateComment — service principal + precedence edges', () => {
     comment: BoardAccess['comment'],
     moderationComments: BoardAccess['moderation']['comments'] = 'inherit'
   ) => ({
+    projectId: null,
     access: {
       view: 'anonymous',
       vote: 'anonymous',
@@ -1365,6 +1387,7 @@ describe('canCreatePost — service principal + submit-tier edges', () => {
     segmentsSubmit: string[] = [],
     moderation: Partial<BoardAccess['moderation']> = {}
   ) => ({
+    projectId: null,
     access: {
       view: 'anonymous',
       vote: 'anonymous',
@@ -1392,6 +1415,7 @@ describe('canCreatePost — service principal + submit-tier edges', () => {
 
   it("member can submit and bypass moderation on a fully-private board with rules 'on' + workspace='all'", () => {
     const board = {
+      projectId: null,
       access: {
         view: 'team',
         vote: 'team',

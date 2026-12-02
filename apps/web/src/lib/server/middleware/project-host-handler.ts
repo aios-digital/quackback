@@ -20,6 +20,7 @@
  */
 import { getProjectBySlug } from '@/lib/server/domains/projects/project.service'
 import { getFeatureFlags } from '@/lib/server/domains/settings/settings.service'
+import { loadProjectAccess } from '@/lib/server/domains/projects/project.access'
 import { setRequestProject, type RequestProject } from '@/lib/server/policy/project-scope'
 import { PROJECT_SLUG_HEADER } from '@/lib/shared/project-rewrite'
 import { isReservedProjectSlug, isValidProjectSlug } from '@/lib/shared/project-slug'
@@ -65,7 +66,13 @@ export async function handleProjectHost<T extends NextResult>({
   request: Request
   next: (opts?: { context: ProjectHostContext }) => Promise<T>
 }): Promise<T> {
-  const slug = candidateSlug(request, new URL(request.url).pathname)
+  const { pathname } = new URL(request.url)
+  // Every request that can read content, named project or not: the filters
+  // refuse project content until this has run. A health probe reads none.
+  if (!pathname.startsWith('/api/health') && !pathname.startsWith('/assets/')) {
+    await loadProjectAccess()
+  }
+  const slug = candidateSlug(request, pathname)
   if (!slug || !isValidProjectSlug(slug) || isReservedProjectSlug(slug)) return next()
 
   const project = await resolveRequestProject(slug)

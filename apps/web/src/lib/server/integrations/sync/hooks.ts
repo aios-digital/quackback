@@ -1,3 +1,4 @@
+import { postLinks } from '@/lib/server/project-links'
 import {
   db,
   eq,
@@ -248,7 +249,7 @@ export async function executeHookSync(
         ...(accessToken ? { accessToken } : {}),
         integrationId: integration.id,
         rootUrl: getBaseUrl(),
-        links: await getSectionOrigins(),
+        links: await postLinks(await getSectionOrigins(), ...linkedPostIds(event)),
       },
       { jobId: claim.operation.operationKey }
     )
@@ -261,6 +262,14 @@ export async function executeHookSync(
       return { state: 'uncertain', errorCode: 'outcome_unknown' }
     return result
   })
+}
+
+/** The posts a delivery's message may link: its own, and a merge's two. */
+function linkedPostIds(event: { data: unknown }): string[] {
+  const data = (event.data ?? {}) as Record<string, { id?: unknown } | undefined>
+  return ['post', 'duplicatePost', 'canonicalPost', 'formerCanonicalPost']
+    .map((key) => data[key]?.id)
+    .filter((id): id is string => typeof id === 'string')
 }
 
 export async function persistSyncLink(

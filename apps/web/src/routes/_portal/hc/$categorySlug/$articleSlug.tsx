@@ -2,6 +2,7 @@ import { createFileRoute, redirect, notFound } from '@tanstack/react-router'
 import { getPublicArticleBySlugFn } from '@/lib/server/functions/help-center'
 import { hcArticlePath } from '@/lib/shared/help-center-url'
 import type { HelpCenterConfig } from '@/lib/shared/types/settings'
+import { helpRedirect } from '@/lib/shared/help-center-url'
 
 /**
  * Legacy `/hc/{categorySlug}/{articleSlug}` → `/hc/{locale}/articles/{urlId}-{slug}`.
@@ -12,7 +13,7 @@ export const Route = createFileRoute('/_portal/hc/$categorySlug/$articleSlug')({
     const { resolveHelpCenterRedirectFn } =
       await import('@/lib/server/functions/help-center-redirect-rules')
     const target = await resolveHelpCenterRedirectFn({ data: { path } })
-    if (target) throw redirect({ to: target as string as '/', replace: true, statusCode: 301 })
+    if (target) throw redirect(helpRedirect(target))
 
     const locale =
       (context.settings?.helpCenterConfig as HelpCenterConfig | undefined)?.locales?.default ?? 'en'

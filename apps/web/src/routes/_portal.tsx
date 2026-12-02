@@ -17,6 +17,8 @@ import { PortalPermissionsProvider } from '@/lib/client/hooks/use-portal-permiss
 import { isTeamMember } from '@/lib/shared/roles'
 import type { PermissionKey } from '@/lib/shared/permissions'
 import { PortalHeader } from '@/components/public/portal-header'
+import { PortalSourceFooter } from '@/components/public/feedback/portal-powered-by'
+import { getShowPoweredByFn } from '@/lib/server/functions/powered-by'
 import { portalWideLogoDarkUrl, portalWideLogoUrl } from '@/lib/shared/portal-wide-logo'
 import { AuthPopoverProvider } from '@/components/auth/auth-popover-context'
 import { AuthDialog } from '@/components/auth/auth-dialog'
@@ -204,7 +206,8 @@ export const Route = createFileRoute('/_portal')({
           registeredAuthProviders,
         }),
       }
-      return { gate, prompt }
+      const poweredBy = await getShowPoweredByFn().catch(() => null)
+      return { gate, prompt, poweredBy }
     }
 
     if (!settings) {
@@ -270,6 +273,7 @@ export const Route = createFileRoute('/_portal')({
     }
 
     const { locale, messages } = await portalIntlPromise
+    const poweredBy = await getShowPoweredByFn().catch(() => null)
 
     return {
       // The full redacted settings copy (`org`) and `session` used to ride here
@@ -293,6 +297,7 @@ export const Route = createFileRoute('/_portal')({
       messages,
       prompt,
       permissionKeys,
+      poweredBy,
       gate: null,
     }
   },
@@ -399,6 +404,9 @@ function PortalLayout() {
             autoOpenSignin={gate.autoOpenSignin}
           />
         </Suspense>
+        <PortalIntlProvider locale={gate.locale ?? DEFAULT_LOCALE}>
+          <PortalSourceFooter poweredBy={loaderData.poweredBy} />
+        </PortalIntlProvider>
       </>
     )
   }
@@ -463,6 +471,7 @@ function PortalLayout() {
                   <Outlet />
                 </FileViewerProvider>
               </main>
+              <PortalSourceFooter poweredBy={loaderData.poweredBy} />
               <AuthDialog authConfig={authConfig} workspaceName={workspaceName} />
             </div>
           </PortalPreviewBridge>

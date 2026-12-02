@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { resolveHelpCenterRedirectFn } from '@/lib/server/functions/help-center-redirect-rules'
+import { helpRedirect } from '@/lib/shared/help-center-url'
 
 /**
  * Catch-all for any /hc/* path that doesn't match a real route (domains/
@@ -11,7 +12,7 @@ export const Route = createFileRoute('/_portal/hc/$')({
   beforeLoad: async ({ params }) => {
     const path = `/hc/${params._splat ?? ''}`.replace(/\/$/, '')
     const target = await resolveHelpCenterRedirectFn({ data: { path } })
-    if (target) throw redirect({ to: target as string as '/', replace: true, statusCode: 301 })
+    if (target) throw redirect(helpRedirect(target))
     throw notFound()
   },
 })

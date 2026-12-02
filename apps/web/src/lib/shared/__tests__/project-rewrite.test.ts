@@ -138,3 +138,13 @@ describe('the portal rewrite (project and section home together)', () => {
     expect(rewriteOutput(at('/hc'), null, '/hc')?.pathname).toBe('/')
   })
 })
+
+describe('the input rewrite strips only what the output writes', () => {
+  it.each(['/tajer-pro/changelog', '/tajer-pro/admin/settings', '/tajer-pro/settings'])(
+    'leaves %s alone',
+    async (path) => {
+      const { rewriteToProject } = await import('../project-rewrite')
+      expect(rewriteToProject(new URL(`https://p.example.com${path}`), 'tajer-pro')).toBeUndefined()
+    }
+  )
+})

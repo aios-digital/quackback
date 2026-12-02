@@ -69,10 +69,14 @@ export function reloadForNewBuild(now = Date.now()): boolean {
 
 /**
  * A call from a project's page names the project, since a server function's
- * own URL does not carry the page's path (see project-host-handler.ts).
+ * own URL does not carry the page's path (see project-host-handler.ts). The
+ * admin panel is never a project's page, though the document keeps the mark of
+ * the page it was loaded on.
  */
 function withProjectHeader(init: RequestInit | undefined): RequestInit | undefined {
-  const slug = typeof document === 'undefined' ? null : projectSlugFromDocument(document)
+  if (typeof document === 'undefined') return init
+  if (/^\/admin(\/|$)/.test(window.location.pathname)) return init
+  const slug = projectSlugFromDocument(document)
   if (!slug) return init
   const headers = new Headers(init?.headers)
   headers.set(PROJECT_SLUG_HEADER, slug)

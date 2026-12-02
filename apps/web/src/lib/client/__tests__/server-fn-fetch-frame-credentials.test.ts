@@ -74,3 +74,26 @@ describe('frameParentIsSameOrigin', () => {
     expect(frame.frameParentIsSameOrigin()).toBe(false)
   })
 })
+
+describe('the project header', () => {
+  const sentSlug = () =>
+    new Headers(vi.mocked(fetch).mock.calls[0]![1]?.headers).get('x-project-slug')
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-project-slug')
+    window.history.replaceState(null, '', '/')
+  })
+
+  it.each([
+    ['/tajer-pro/roadmap', 'tajer-pro'],
+    ['/administration', 'tajer-pro'],
+    ['/admin', null],
+    ['/admin/settings/boards', null],
+  ])('on %s sends %s', async (path, expected) => {
+    document.documentElement.setAttribute('data-project-slug', 'tajer-pro')
+    window.history.replaceState(null, '', path)
+    const { serverFnFetch } = await load()
+    await serverFnFetch('/_serverFn/x')
+    expect(sentSlug()).toBe(expected)
+  })
+})

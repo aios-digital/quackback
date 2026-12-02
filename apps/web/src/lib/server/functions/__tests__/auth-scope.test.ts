@@ -53,6 +53,8 @@ import {
   getOptionalAuth,
   requireAuth,
 } from '../auth-helpers'
+import { runWithLogContext } from '@/lib/server/log-context'
+import { getRequestProject, setRequestProject } from '@/lib/server/policy/project-scope'
 import { ensurePrincipalForUser } from '@/lib/server/domains/principals/principal.factory'
 import { SESSION_AUDIENCE_HEADER, sessionRole, toSessionScope } from '@/lib/shared/roles'
 import { assignSessionScope } from '@/lib/server/auth/session-audience'
@@ -261,5 +263,19 @@ describe('sessionRole', () => {
     expect(sessionRole('member', 'dashboard')).toBe('member')
     expect(sessionRole('admin', 'widget')).toBe('user')
     expect(sessionRole('member', 'portal')).toBe('user')
+  })
+})
+
+describe('a permission gate is never scoped to a project', () => {
+  // An admin call made (or preloaded) from a project page names that project.
+  it("drops the request's project", async () => {
+    mockGetSession.mockResolvedValue(sessionWithScope('dashboard'))
+    await runWithLogContext({ request_id: 'auth-scope-project' }, async () => {
+      setRequestProject({ id: 'project_1', slug: 'tajer-pro', segmentId: null })
+      await requireAuth()
+      expect(getRequestProject()).not.toBeNull()
+      await requireAuth({ permission: PERMISSIONS.SETTINGS_MANAGE })
+      expect(getRequestProject()).toBeNull()
+    })
   })
 })

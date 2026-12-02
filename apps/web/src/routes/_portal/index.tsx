@@ -44,7 +44,8 @@ const NO_PROJECT_VIEW: ProjectView = { kind: 'none' }
  */
 async function resolveProjectView(
   queryClient: QueryClient,
-  enabled: boolean | undefined
+  enabled: boolean | undefined,
+  location: { searchStr: string; hash: string }
 ): Promise<ProjectView> {
   if (!enabled) return NO_PROJECT_VIEW
   const { projects, current, denied } = await queryClient.ensureQueryData(portalQueries.projects())
@@ -56,7 +57,11 @@ async function resolveProjectView(
   }
   // An unprefixed root: the visitor picks an app (one app needs no picking).
   // The destination is another page load, so a redirect by address.
-  if (projects.length === 1) throw redirect({ href: withProjectPrefix('/', projects[0]!.slug) })
+  if (projects.length === 1) {
+    const { searchStr, hash } = location
+    const home = withProjectPrefix('/', projects[0]!.slug)
+    throw redirect({ href: `${home}${searchStr}${hash ? `#${hash}` : ''}` })
+  }
   if (projects.length > 1) return { kind: 'chooser', projects }
   return NO_PROJECT_VIEW
 }
@@ -112,7 +117,11 @@ export const Route = createFileRoute('/_portal/')({
       throw notFound()
     }
 
-    const projectView = await resolveProjectView(queryClient, org.featureFlags?.multipleProjects)
+    const projectView = await resolveProjectView(
+      queryClient,
+      org.featureFlags?.multipleProjects,
+      location
+    )
     // The chooser and the access message have no feed to load.
     const showsFeed = projectView.kind === 'none' || projectView.kind === 'project'
 

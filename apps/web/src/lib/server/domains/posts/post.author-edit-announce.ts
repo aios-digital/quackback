@@ -9,6 +9,7 @@ import { dispatchPostUpdated, buildEventActor } from '@/lib/server/events/dispat
 import { extractMentions, extractMentionExcerpts } from './extract-mentions'
 import { syncPostMentions } from './sync-post-mentions'
 import { buildPostUrl } from '@/lib/server/integrations/message-utils'
+import { postLinks } from '@/lib/server/project-links'
 import { getSectionOrigins } from '@/lib/server/domains/settings/section-links'
 import { logger } from '@/lib/server/logger'
 
@@ -62,7 +63,11 @@ export async function announceAuthorEdit(
     await syncPostMentions({
       postId: updated.id,
       postTitle: updated.title,
-      postUrl: buildPostUrl(await getSectionOrigins(), board.slug, updated.id),
+      postUrl: buildPostUrl(
+        await postLinks(await getSectionOrigins(), updated.id),
+        board.slug,
+        updated.id
+      ),
       boardId: updated.boardId,
       mentionedIds: contentJson ? extractMentions(contentJson) : new Set(),
       excerptByPrincipalId: contentJson ? extractMentionExcerpts(contentJson) : new Map(),

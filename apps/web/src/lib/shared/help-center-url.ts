@@ -117,3 +117,14 @@ export function resolveHcLandingLocale(params: {
   }
   return null
 }
+
+/**
+ * The permanent redirect to a redirect rule's destination. One under a project
+ * (`/<slug>/hc/...`) is not a route the router matches, so it goes by address.
+ */
+export function helpRedirect(target: string) {
+  const options = { replace: true, statusCode: 301 } as const
+  const where = target.startsWith('/hc') ? { to: target } : { href: target }
+  // Typed as the `to` form: `redirect` takes either at run time.
+  return { ...options, ...where } as typeof options & { to: '/' }
+}

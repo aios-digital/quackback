@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const mockGenerateEmbedding = vi.fn()
+// The conditions of an install without projects (default-scope.db.test.ts covers them).
+vi.mock('@/lib/server/policy/project-scope', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/policy/project-scope')>()),
+  projectScopeFilterForUnresolvedViewer: () => undefined,
+}))
 vi.mock('@/lib/server/domains/embeddings/embedding.service', () => ({
   generateEmbedding: (...args: unknown[]) => mockGenerateEmbedding(...args),
 }))

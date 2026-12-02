@@ -273,6 +273,10 @@ export async function runJob(job: ClaimedJob): Promise<'succeeded' | 'failed' | 
   )
   try {
     const handler = await resolveHandler(def)
+    // A job has no request to resolve the project gate for it, and one that
+    // asks who may see a post (a subscriber email) must not find it closed.
+    const { loadProjectAccess } = await import('@/lib/server/domains/projects/project.access')
+    await loadProjectAccess()
     // A job is background work: whatever it changes is attributed to the
     // system, never to the request or tier that happened to arm the runner.
     // Links a job builds (emails, exports, notifications) name the default

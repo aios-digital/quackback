@@ -2,7 +2,8 @@
  * The portal's own server functions, as a visitor of one project meets them:
  * project A's visitor opens project B's post and board by id and by slug and
  * gets "not found" (the functions answer null, which the routes turn into a
- * 404), while A's own content and a request with no project keep working.
+ * 404), while A's own content keeps working. A request that names no project
+ * opens no gated project's content either.
  *
  * Real Postgres; the session and the portal gate are the test's input.
  */
@@ -11,7 +12,12 @@ import { createId, type BoardId, type PostId, type PrincipalId } from '@quackbac
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
 import { boards, posts, principal } from '@/lib/server/db'
 import { runWithLogContext } from '@/lib/server/log-context'
-import { setRequestProject, type RequestProject } from '@/lib/server/policy/project-scope'
+import {
+  setProjectAccess,
+  setRequestProject,
+  type ProjectAccess,
+  type RequestProject,
+} from '@/lib/server/policy/project-scope'
 
 vi.mock('@tanstack/react-start', () => ({
   createServerOnlyFn: <T>(fn: T) => fn,
@@ -77,8 +83,13 @@ async function seedSide(slug: string): Promise<Side> {
   }
 }
 
-function asVisitorOf<T>(project: RequestProject | null, fn: () => Promise<T>): Promise<T> {
+function asVisitorOf<T>(
+  project: RequestProject | null,
+  fn: () => Promise<T>,
+  access: ProjectAccess = { enabled: true, projects: [] }
+): Promise<T> {
   return runWithLogContext({ request_id: 'portal-isolation-test' }, async () => {
+    setProjectAccess(access)
     setRequestProject(project)
     return fn()
   })
@@ -126,10 +137,32 @@ describe.skipIf(!fixture.available)("a project's visitor on the portal", () => {
     })
   })
 
-  it('with no project (flag off, or an unprefixed URL) both posts still open', async () => {
-    await asVisitorOf(null, async () => {
-      expect((await fetchPost(a.postId))?.id).toBe(a.postId)
-      expect((await fetchPost(b.postId))?.id).toBe(b.postId)
-    })
+  it('with the flag off both posts open', async () => {
+    await asVisitorOf(
+      null,
+      async () => {
+        expect((await fetchPost(a.postId))?.id).toBe(a.postId)
+        expect((await fetchPost(b.postId))?.id).toBe(b.postId)
+      },
+      { enabled: false, projects: [] }
+    )
+  })
+
+  it("an unprefixed URL opens no gated project's post or board", async () => {
+    await asVisitorOf(
+      null,
+      async () => {
+        expect(await fetchPost(b.postId)).toBeNull()
+        expect(await fetchBoard({ data: { slug: b.boardSlug } })).toBeNull()
+        expect((await fetchPost(a.postId))?.id).toBe(a.postId)
+      },
+      {
+        enabled: true,
+        projects: [
+          { id: a.project.id, segmentId: null },
+          { id: b.project.id, segmentId: createId('segment') },
+        ],
+      }
+    )
   })
 })

@@ -25,6 +25,7 @@ import { db, inArray, principal } from '@/lib/server/db'
 import { isTeamMember } from '@/lib/shared/roles'
 import { dispatchCommentMentioned, type EventActor } from '@/lib/server/events/dispatch'
 import { buildPostUrl } from '@/lib/server/integrations/message-utils'
+import { postLinks } from '@/lib/server/project-links'
 import { getSectionOrigins } from '@/lib/server/domains/settings/section-links'
 import {
   extractMentionExcerpts,
@@ -68,7 +69,8 @@ export async function dispatchCommentMentions(
   if (told.length === 0) return
 
   const excerpts = extractMentionExcerpts(doc)
-  const postUrl = buildPostUrl(await getSectionOrigins(), post.boardSlug, post.id)
+  const links = await postLinks(await getSectionOrigins(), post.id)
+  const postUrl = buildPostUrl(links, post.boardSlug, post.id)
   for (const row of told) {
     await dispatchCommentMentioned(actor, {
       postId: post.id,

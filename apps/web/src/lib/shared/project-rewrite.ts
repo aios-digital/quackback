@@ -33,8 +33,11 @@ export function rewriteToProject(url: URL, slug: string | null): URL | undefined
   if (!slug) return undefined
   const prefix = `/${slug}`
   if (url.pathname !== prefix && !url.pathname.startsWith(`${prefix}/`)) return undefined
+  // Only the sections the output prefixes; `/<slug>/admin` is not a page.
+  const pathname = url.pathname.slice(prefix.length) || '/'
+  if (!belongsToProject(pathname)) return undefined
   const rewritten = new URL(url)
-  rewritten.pathname = url.pathname.slice(prefix.length) || '/'
+  rewritten.pathname = pathname
   return rewritten
 }
 

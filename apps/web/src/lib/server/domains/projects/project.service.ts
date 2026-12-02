@@ -159,11 +159,30 @@ export async function updateProject(id: ProjectId, input: UpdateProjectInput): P
   return project
 }
 
+/** "2 boards, 1 roadmap" for what still points at a project, or '' for nothing. */
+async function assignedContent(tx: Database, id: ProjectId): Promise<string> {
+  const kinds = [
+    { table: boards, noun: 'board', plural: 'boards' },
+    { table: roadmaps, noun: 'roadmap', plural: 'roadmaps' },
+    { table: helpCenterCategories, noun: 'collection', plural: 'collections' },
+  ] as const
+  const parts: string[] = []
+  for (const { table, noun, plural } of kinds) {
+    const [row] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(table)
+      .where(and(eq(table.projectId, id), isNull(table.deletedAt)))
+    const total = row?.total ?? 0
+    if (total > 0) parts.push(`${total} ${total === 1 ? noun : plural}`)
+  }
+  return parts.join(', ')
+}
+
 /**
  * Soft delete. The row stays (so ids in old links resolve to "not found", not
- * to another project), its slug is freed, and everything that pointed at it
- * goes back to the default project: the foreign key only fires on a hard
- * delete, so the pointers are cleared here.
+ * to another project) and its slug is freed. Refused while anything live is
+ * still assigned: releasing it would publish a gated project's content. Deleted
+ * rows keep their pointer, so restoring one does not publish it either.
  */
 export async function deleteProject(id: ProjectId): Promise<void> {
   await db.transaction(async (tx: Database) => {
@@ -174,12 +193,14 @@ export async function deleteProject(id: ProjectId): Promise<void> {
       .returning({ id: projects.id })
     if (!deleted) throw new NotFoundError('PROJECT_NOT_FOUND', `Project ${id} not found`)
 
-    await tx.update(boards).set({ projectId: null }).where(eq(boards.projectId, id))
-    await tx.update(roadmaps).set({ projectId: null }).where(eq(roadmaps.projectId, id))
-    await tx
-      .update(helpCenterCategories)
-      .set({ projectId: null })
-      .where(eq(helpCenterCategories.projectId, id))
+    // Thrown inside the transaction, so the soft delete above rolls back.
+    const inUse = await assignedContent(tx, id)
+    if (inUse) {
+      throw new ConflictError(
+        'PROJECT_IN_USE',
+        `This project still has ${inUse}. Move or delete them first.`
+      )
+    }
   })
 }
 

@@ -10,7 +10,11 @@ import { createDb, type Database } from '../client'
  * first run must create everything, the second must change nothing and keep
  * the rows, and a deleted project must null the pointers of its boards.
  */
-const MIGRATION = readFileSync(join(__dirname, '../../drizzle/0330_projects.sql'), 'utf8')
+// A CRLF checkout (Windows) reads the same file.
+const MIGRATION = readFileSync(join(__dirname, '../../drizzle/0330_projects.sql'), 'utf8').replace(
+  /\r\n/g,
+  '\n'
+)
 
 const DB_URL = process.env.DATABASE_URL
 let db: Database | null = null

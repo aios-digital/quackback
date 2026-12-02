@@ -57,3 +57,20 @@ export function PortalPoweredBy({
     </div>
   )
 }
+
+/**
+ * The portal layout's footer: with the badge hidden, the source link is offered
+ * on every portal page, not only under the feed's filters.
+ */
+export function PortalSourceFooter({
+  poweredBy,
+}: {
+  poweredBy: { showBadge: boolean; sourceUrl: string | null } | null | undefined
+}) {
+  if (!poweredBy || poweredBy.showBadge || !poweredBy.sourceUrl) return null
+  return (
+    <footer className="py-3">
+      <PortalPoweredBy showBadge={false} sourceCodeUrl={poweredBy.sourceUrl} />
+    </footer>
+  )
+}

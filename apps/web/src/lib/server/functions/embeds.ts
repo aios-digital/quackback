@@ -130,6 +130,8 @@ export interface EmbedResolverDeps {
   getTicket: (id: TicketId, actor: Actor) => Promise<TicketEmbedRow | null>
   /** The slug of the project a post's board belongs to (links keep its prefix); optional. */
   projectSlugForPost?: (postId: string) => Promise<string | null>
+  /** The same for a help center collection, by slug; optional. */
+  projectSlugForCategory?: (categorySlug: string) => Promise<string | null>
 }
 
 /**
@@ -185,7 +187,8 @@ export function projectChangelogPreview(
  */
 export function projectArticlePreview(
   article: ArticleInput,
-  links: SectionOrigins
+  links: SectionOrigins,
+  projectSlug?: string | null
 ): EmbedArticlePreview {
   const rawText = article.content || article.description || ''
   const excerpt = rawText ? contentPreview(rawText, 160) || null : null
@@ -195,7 +198,12 @@ export function projectArticlePreview(
     categorySlug: article.category.slug,
     title: article.title,
     excerpt,
-    url: sectionUrl('help', `/hc/articles/${article.category.slug}/${article.slug}`, links),
+    url: sectionUrl(
+      'help',
+      `/hc/articles/${article.category.slug}/${article.slug}`,
+      links,
+      projectSlug
+    ),
   }
 }
 
@@ -252,7 +260,8 @@ export async function resolveEmbed(
     if (kind === 'article') {
       const article = await deps.getArticle(id)
       if (!article) return { unavailable: true }
-      return projectArticlePreview(article, links)
+      const projectSlug = (await deps.projectSlugForCategory?.(article.category.slug)) ?? null
+      return projectArticlePreview(article, links, projectSlug)
     }
     if (kind === 'ticket') {
       const ticket = await deps.getTicket(id as TicketId, actor)
@@ -333,6 +342,10 @@ export const getEmbedPreviewFn = createServerFn({ method: 'GET' })
           getTicket: getTicketEmbedForViewer,
           projectSlugForPost: (postId) =>
             import('@/lib/server/project-links').then((m) => m.projectSlugForPost(postId)),
+          projectSlugForCategory: (categorySlug) =>
+            import('@/lib/server/project-links').then((m) =>
+              m.projectSlugForCategory(categorySlug)
+            ),
         },
         await getSectionOrigins()
       )

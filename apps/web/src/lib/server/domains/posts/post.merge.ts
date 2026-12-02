@@ -29,7 +29,7 @@ import { scheduleDispatch } from '@/lib/server/events/scheduler'
 import { getExecuteRows } from '@/lib/server/utils'
 import { NotFoundError, ValidationError, ConflictError } from '@/lib/shared/errors'
 import { createActivity } from '@/lib/server/domains/activity/activity.service'
-import { ANONYMOUS_ACTOR, canViewPost, type Actor } from '@/lib/server/policy'
+import { ANONYMOUS_ACTOR, canViewPost, postViewFilter, type Actor } from '@/lib/server/policy'
 import { recalculateCanonicalVoteCount } from './post.merge-ids'
 import {
   dispatchPostMerged,
@@ -469,11 +469,17 @@ export async function getPostMergeInfo(
       authorIsTest: isTestPrincipalSql(posts.principalId).mapWith(Boolean),
       boardSlug: boards.slug,
       boardAccess: boards.access,
+      boardProjectId: boards.projectId,
     })
     .from(posts)
     .innerJoin(boards, eq(posts.boardId, boards.id))
     .where(
-      and(eq(posts.id, post.canonicalPostId), isNull(posts.deletedAt), isNull(boards.deletedAt))
+      and(
+        eq(posts.id, post.canonicalPostId),
+        isNull(posts.deletedAt),
+        isNull(boards.deletedAt),
+        postViewFilter(actor)
+      )
     )
     .limit(1)
 
@@ -491,7 +497,7 @@ export async function getPostMergeInfo(
       principalId: canonicalPost[0].principalId,
       authorIsTest: canonicalPost[0].authorIsTest,
     },
-    { access: canonicalPost[0].boardAccess }
+    { access: canonicalPost[0].boardAccess, projectId: canonicalPost[0].boardProjectId }
   )
   if (!decision.allowed) {
     return null

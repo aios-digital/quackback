@@ -153,6 +153,7 @@ export async function getPublicPostDetail(
         boardName: boards.name,
         boardSlug: boards.slug,
         boardAccess: boards.access,
+        boardProjectId: boards.projectId,
         boardManualReadOnly: boards.readOnly,
         postModerationState: posts.moderationState,
         postPrincipalId: posts.principalId,
@@ -222,7 +223,7 @@ export async function getPublicPostDetail(
       moderationState: postResult.postModerationState,
       principalId: postResult.postPrincipalId,
     },
-    { access: postResult.boardAccess }
+    { access: postResult.boardAccess, projectId: postResult.boardProjectId }
   )
   if (!viewDecision.allowed) {
     return null

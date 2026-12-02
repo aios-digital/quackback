@@ -31,12 +31,11 @@ function viewDenyMessage(tier: AccessTier): string {
 /** Single-row board read authorization. */
 export function canViewBoard(
   actor: Actor,
-  board: { access: BoardAccess; projectId?: string | null }
+  board: { access: BoardAccess; projectId: string | null }
 ): Decision {
-  // A board of another project is not part of this portal, whatever its access
-  // (a shape without `projectId` is a caller that has not loaded it; the SQL
-  // filters below cover those reads).
-  if ('projectId' in board && !projectAllowsRow(actor, board.projectId)) {
+  // A board of a project the viewer may not see here is not part of this
+  // portal, whatever its access.
+  if (!projectAllowsRow(actor, board.projectId)) {
     return denyDecision('This board is restricted')
   }
   if (actor.testFeedback?.canView) return allowDecision()

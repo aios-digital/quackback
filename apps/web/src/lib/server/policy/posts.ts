@@ -71,8 +71,8 @@ interface PostShape {
 
 export interface BoardShape {
   access: BoardAccess
-  /** The board's project; when present, a board of another project is not viewable. */
-  projectId?: string | null
+  /** The board's project (null = none): every view check tests it. */
+  projectId: string | null
 }
 
 function accessOf(board: BoardShape): BoardAccess {
@@ -349,7 +349,9 @@ export function boardCapabilitiesForActor(
   access: BoardAccess,
   allowAnonymous: boolean
 ): BoardCapabilities {
-  const board: BoardShape = { access: normalizeBoardAccess(access) }
+  // A tier answer for a board the caller has already proved viewable, so the
+  // project is not asked again (null = no project).
+  const board: BoardShape = { access: normalizeBoardAccess(access), projectId: null }
   const canSubmit = canCreatePost(actor, board, undefined).allowed
   // canVotePost / canCreateComment compose canViewPost; pass a published,
   // unauthored post so each decision reflects its own tier (callers already
@@ -368,7 +370,7 @@ export function boardCapabilitiesForActor(
   const canComment = canCreateComment(
     actor,
     { moderationState: 'published', principalId: null, isCommentsLocked: false, isMerged: false },
-    { access: commentAccess },
+    { access: commentAccess, projectId: null },
     undefined
   ).allowed
   // Compose the workspace anonymous ceiling for non-user actors only.
@@ -407,7 +409,8 @@ export function canCommentOnPost(
   const allowed = canCreateComment(
     actor,
     { ...post, isCommentsLocked: false, isMerged: false },
-    { access: normalizeBoardAccess(access) },
+    // Already proved viewable, project included (see above).
+    { access: normalizeBoardAccess(access), projectId: null },
     undefined
   ).allowed
   return isAnonCeilinged(actor) ? allowed && allowAnonymous : allowed

@@ -26,7 +26,7 @@ import type { SQL } from 'drizzle-orm'
 import { DEFAULT_LOCALE } from '@/lib/shared/i18n'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
 import { segmentGateFilter } from '@/lib/server/policy/segment-gate'
-import { projectScopeFilter } from '@/lib/server/policy/project-scope'
+import { getRequestProject, projectScopeFilter } from '@/lib/server/policy/project-scope'
 import { generateKbQueryEmbedding } from './help-center-embedding.service'
 import { logSearchQuery } from './help-center.search-analytics'
 
@@ -125,7 +125,12 @@ export type HelpCenterAudience = 'public' | 'team'
 export function helpCenterVisibilityConditions(audience: HelpCenterAudience, viewer: Actor) {
   // A request for one project of a multi-project portal sees that project's
   // categories only (nothing is added when the request has no project).
-  const project = projectScopeFilter(viewer, helpCenterCategories.projectId)
+  // The team audience is the team's own surface (the viewer there is often not
+  // threaded through), so only a named project limits it.
+  const project =
+    audience === 'team' && !getRequestProject()
+      ? undefined
+      : projectScopeFilter(viewer, helpCenterCategories.projectId)
   const base = [
     isNull(helpCenterArticles.deletedAt),
     isNull(helpCenterCategories.deletedAt),

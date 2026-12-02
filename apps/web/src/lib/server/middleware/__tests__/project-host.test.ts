@@ -14,6 +14,13 @@ const state = vi.hoisted(() => ({
   flagOn: true,
   projects: new Map<string, { id: string; slug: string; segmentId: string | null }>(),
   lookups: [] as string[],
+  accessLoads: 0,
+}))
+
+vi.mock('@/lib/server/domains/projects/project.access', () => ({
+  loadProjectAccess: async () => {
+    state.accessLoads++
+  },
 }))
 
 vi.mock('@/lib/server/domains/settings/settings.service', () => ({
@@ -122,5 +129,22 @@ describe('handleProjectHost', () => {
   it('does not take a project from the path of an API or asset request', async () => {
     expect((await run('/api/tajer-pro/x')).project).toBeNull()
     expect((await run('/assets/tajer-pro.js')).project).toBeNull()
+  })
+})
+
+describe('the project gate of a request', () => {
+  it.each(['/', '/b/ideas', '/_serverFn/x', '/api/widget/search', '/api/mcp', '/hc/sitemap.xml'])(
+    'is resolved for %s, which names no project',
+    async (path) => {
+      state.accessLoads = 0
+      await run(path)
+      expect(state.accessLoads).toBe(1)
+    }
+  )
+
+  it.each(['/api/health', '/assets/app.js'])('is not resolved for %s', async (path) => {
+    state.accessLoads = 0
+    await run(path)
+    expect(state.accessLoads).toBe(0)
   })
 })

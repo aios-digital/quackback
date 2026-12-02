@@ -101,6 +101,7 @@ async function filterSubscribersByPostAudience(
       moderationState: posts.moderationState,
       principalId: posts.principalId,
       access: boards.access,
+      projectId: boards.projectId,
     })
     .from(posts)
     .innerJoin(boards, eq(posts.boardId, boards.id))
@@ -180,7 +181,7 @@ async function filterSubscribersByPostAudience(
     return canViewPost(
       actor,
       { moderationState: post.moderationState, principalId: post.principalId },
-      { access: post.access }
+      { access: post.access, projectId: post.projectId }
     ).allowed
   })
 }

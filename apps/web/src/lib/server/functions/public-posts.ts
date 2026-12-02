@@ -777,7 +777,7 @@ export const getVoteSidebarDataFn = createServerFn({ method: 'GET' })
     const voteDecision = canVotePost(
       probeActor,
       { moderationState: 'published', principalId: null },
-      { access: boardState.access }
+      { access: boardState.access, projectId: boardState.projectId }
     )
 
     // No session cookie — fall back to the workspace anonymous master

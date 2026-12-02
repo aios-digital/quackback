@@ -62,6 +62,7 @@ import {
 } from '@/lib/shared/post-custom-fields'
 import type { CustomFieldValues } from '@/lib/shared/db-types'
 import { buildPostUrl } from '@/lib/server/integrations/message-utils'
+import { postLinks } from '@/lib/server/project-links'
 import { logger } from '@/lib/server/logger'
 import { isTestCustomer, notTestPrincipal } from '@/lib/server/test-data'
 import { resolveTestFeedbackActor } from '@/lib/server/test-customer-feedback'
@@ -268,7 +269,7 @@ export async function createPost(
     // against the locked access is decisive, and moderationState is derived
     // from it rather than the stale precheck.
     const [lockedBoard] = await tx
-      .select({ access: boards.access })
+      .select({ access: boards.access, projectId: boards.projectId })
       .from(boards)
       .where(and(eq(boards.id, input.boardId), isNull(boards.deletedAt)))
       .for('update')
@@ -280,7 +281,7 @@ export async function createPost(
       : createActor
     const lockedDecision = canCreatePost(
       lockedActor,
-      { access: lockedBoard.access },
+      { access: lockedBoard.access, projectId: lockedBoard.projectId },
       portalConfig.moderationDefault.requireApproval
     )
     if (!lockedDecision.allowed) {
@@ -615,7 +616,11 @@ export async function updatePost(
           postId: updatedPost.id,
           postTitle: updatedPost.title,
           boardSlug: board.slug,
-          postUrl: buildPostUrl(await getSectionOrigins(), board.slug, updatedPost.id),
+          postUrl: buildPostUrl(
+            await postLinks(await getSectionOrigins(), updatedPost.id),
+            board.slug,
+            updatedPost.id
+          ),
           boardId: updatedPost.boardId,
           ownerPrincipalId: newOwner,
           previousOwnerPrincipalId: oldOwner ?? null,
@@ -710,7 +715,11 @@ export async function updatePost(
       await syncPostMentions({
         postId: updatedPost.id,
         postTitle: updatedPost.title,
-        postUrl: buildPostUrl(await getSectionOrigins(), board.slug, updatedPost.id),
+        postUrl: buildPostUrl(
+          await postLinks(await getSectionOrigins(), updatedPost.id),
+          board.slug,
+          updatedPost.id
+        ),
         boardId: updatedPost.boardId,
         mentionedIds: contentJson ? extractMentions(contentJson) : new Set(),
         excerptByPrincipalId: contentJson ? extractMentionExcerpts(contentJson) : new Map(),

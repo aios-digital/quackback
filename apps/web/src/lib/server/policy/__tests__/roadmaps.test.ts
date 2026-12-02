@@ -18,13 +18,22 @@ function actor(overrides: Partial<Actor>): Actor {
 describe('canViewRoadmap', () => {
   it('allows only public roadmaps to anonymous viewers', () => {
     expect(
-      canViewRoadmap(ANONYMOUS_ACTOR, { visibility: 'public', visibleSegmentIds: null }).allowed
+      canViewRoadmap(ANONYMOUS_ACTOR, {
+        projectId: null,
+        visibility: 'public',
+        visibleSegmentIds: null,
+      }).allowed
     ).toBe(true)
     expect(
-      canViewRoadmap(ANONYMOUS_ACTOR, { visibility: 'team', visibleSegmentIds: null }).allowed
+      canViewRoadmap(ANONYMOUS_ACTOR, {
+        projectId: null,
+        visibility: 'team',
+        visibleSegmentIds: null,
+      }).allowed
     ).toBe(false)
     expect(
       canViewRoadmap(ANONYMOUS_ACTOR, {
+        projectId: null,
         visibility: 'segment',
         visibleSegmentIds: [segmentA],
       }).allowed
@@ -32,7 +41,11 @@ describe('canViewRoadmap', () => {
   })
 
   it('allows matching portal users and denies non-matching or service principals', () => {
-    const roadmap = { visibility: 'segment' as const, visibleSegmentIds: [segmentA] }
+    const roadmap = {
+      projectId: null,
+      visibility: 'segment' as const,
+      visibleSegmentIds: [segmentA],
+    }
     expect(canViewRoadmap(actor({ segmentIds: new Set([segmentA]) }), roadmap).allowed).toBe(true)
     expect(canViewRoadmap(actor({}), roadmap).allowed).toBe(false)
     expect(
@@ -43,9 +56,12 @@ describe('canViewRoadmap', () => {
 
   it('allows team actors to see every non-deleted roadmap', () => {
     const team = actor({ role: 'member' })
-    expect(canViewRoadmap(team, { visibility: 'team', visibleSegmentIds: null }).allowed).toBe(true)
+    expect(
+      canViewRoadmap(team, { projectId: null, visibility: 'team', visibleSegmentIds: null }).allowed
+    ).toBe(true)
     expect(
       canViewRoadmap(team, {
+        projectId: null,
         visibility: 'segment',
         visibleSegmentIds: [],
         deletedAt: new Date(),

@@ -40,7 +40,7 @@ const { Route } = await import('../_portal/index')
 
 type Loader = (ctx: {
   context: Record<string, unknown>
-  location: { search: Record<string, unknown> }
+  location: { search: Record<string, unknown>; searchStr?: string; hash?: string }
 }) => Promise<Record<string, unknown>>
 const loader = (Route as unknown as { options: { loader: Loader } }).options.loader
 
@@ -54,7 +54,7 @@ const snapshot = {
   sections,
 }
 
-function run(flag: boolean) {
+function run(flag: boolean, location: Partial<Parameters<Loader>[0]['location']> = {}) {
   return loader({
     context: {
       queryClient: new QueryClient(),
@@ -65,7 +65,7 @@ function run(flag: boolean) {
         featureFlags: { ...DEFAULT_FEATURE_FLAGS, multipleProjects: flag },
       },
     },
-    location: { search: {} },
+    location: { search: {}, searchStr: '', hash: '', ...location },
   })
 }
 
@@ -87,6 +87,13 @@ describe('portal root with projects', () => {
   it('sends the visitor to the only visible project', async () => {
     state.response = { projects: [tajer], current: null, denied: false }
     await expect(run(true)).rejects.toMatchObject({ options: { href: '/tajer-pro' } })
+  })
+
+  it('keeps the query and the fragment on the way there', async () => {
+    state.response = { projects: [tajer], current: null, denied: false }
+    await expect(run(true, { searchStr: '?sort=new', hash: 'composer' })).rejects.toMatchObject({
+      options: { href: '/tajer-pro?sort=new#composer' },
+    })
   })
 
   it('offers a chooser when several projects are visible, and loads no feed', async () => {

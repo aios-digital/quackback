@@ -7,6 +7,8 @@
  * {@link deleteRedirectRulesForTarget}, called from the article/category
  * delete services.
  */
+import { projectSlugForCategory } from '@/lib/server/project-links'
+import { withProjectPrefix } from '@/lib/shared/project-rewrite'
 import {
   db,
   eq,
@@ -225,12 +227,18 @@ export async function resolveRedirectRule(path: string): Promise<string | null> 
       with: { category: true },
     })
     if (!article || article.deletedAt || !article.publishedAt) return null
-    return `/hc/articles/${article.category.slug}/${article.slug}`
+    return withProjectPrefix(
+      `/hc/articles/${article.category.slug}/${article.slug}`,
+      await projectSlugForCategory(article.category.slug)
+    )
   }
 
   const category = await db.query.helpCenterCategories.findFirst({
     where: eq(helpCenterCategories.id, rule.targetId as KbCategoryId),
   })
   if (!category || category.deletedAt || !category.isPublic) return null
-  return `/hc/categories/${category.slug}`
+  return withProjectPrefix(
+    `/hc/categories/${category.slug}`,
+    await projectSlugForCategory(category.slug)
+  )
 }

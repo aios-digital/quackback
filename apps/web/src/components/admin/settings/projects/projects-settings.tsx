@@ -356,7 +356,7 @@ export function ProjectsSettingsPage({ projects, segments }: ProjectsSettingsPag
         open={!!deleting}
         onOpenChange={() => setDeleting(null)}
         title="Delete project?"
-        description={`"${deleting?.name}" will be removed. Its boards, roadmaps and help center collections are kept and move to the default project.`}
+        description={`"${deleting?.name}" will be removed. A project with boards, roadmaps or help center collections cannot be deleted: move or delete them first.`}
         confirmLabel="Delete project"
         variant="destructive"
         onConfirm={handleDelete}

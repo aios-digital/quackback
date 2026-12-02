@@ -173,6 +173,7 @@ export async function getNotificationsForMember(
       postPrincipalId: posts.principalId,
       boardSlug: boards.slug,
       boardAccess: boards.access,
+      boardProjectId: boards.projectId,
     })
     .from(inAppNotifications)
     .leftJoin(posts, visiblePostJoin(actor))
@@ -218,7 +219,7 @@ export async function getNotificationsForMember(
             moderationState: row.postModerationState ?? 'published',
             principalId: row.postPrincipalId,
           },
-          { access: row.boardAccess }
+          { access: row.boardAccess, projectId: row.boardProjectId }
         )
         if (!decision.allowed) denied = true
       }

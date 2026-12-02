@@ -36,7 +36,12 @@ import {
  */
 export async function loadBoardAccessForPost(postId: PostId) {
   const rows = await db
-    .select({ access: boards.access, boardId: boards.id, readOnly: boards.readOnly })
+    .select({
+      access: boards.access,
+      projectId: boards.projectId,
+      boardId: boards.id,
+      readOnly: boards.readOnly,
+    })
     .from(posts)
     .innerJoin(boards, eq(posts.boardId, boards.id))
     .where(and(eq(posts.id, postId), isNull(posts.deletedAt), isNull(boards.deletedAt)))
@@ -55,6 +60,7 @@ export async function loadCommentContextForPost(postId: PostId) {
   const rows = await db
     .select({
       access: boards.access,
+      projectId: boards.projectId,
       boardId: boards.id,
       boardReadOnly: boards.readOnly,
       moderationState: posts.moderationState,
@@ -76,6 +82,7 @@ export async function assertPostViewable(postId: PostId, actor: Actor): Promise<
       moderationState: posts.moderationState,
       principalId: posts.principalId,
       access: boards.access,
+      projectId: boards.projectId,
     })
     .from(posts)
     .innerJoin(boards, eq(posts.boardId, boards.id))
@@ -100,7 +107,7 @@ export async function assertPostViewable(postId: PostId, actor: Actor): Promise<
       moderationState: row.moderationState,
       principalId: row.principalId,
     },
-    { access: row.access }
+    { access: row.access, projectId: row.projectId }
   )
   if (!decision.allowed) {
     // 404-shape on deny so we don't leak existence to a denied caller.
@@ -125,6 +132,7 @@ export async function assertPostVotable(postId: PostId, actor: Actor): Promise<v
       moderationState: posts.moderationState,
       principalId: posts.principalId,
       access: boards.access,
+      projectId: boards.projectId,
     })
     .from(posts)
     .innerJoin(boards, eq(posts.boardId, boards.id))
@@ -149,7 +157,7 @@ export async function assertPostVotable(postId: PostId, actor: Actor): Promise<v
       moderationState: row.moderationState,
       principalId: row.principalId,
     },
-    { access: row.access }
+    { access: row.access, projectId: row.projectId }
   )
   if (!decision.allowed) {
     // Distinguish view-deny (404) from vote-deny (403). canVotePost
@@ -161,7 +169,7 @@ export async function assertPostVotable(postId: PostId, actor: Actor): Promise<v
         moderationState: row.moderationState,
         principalId: row.principalId,
       },
-      { access: row.access }
+      { access: row.access, projectId: row.projectId }
     )
     if (!viewDecision.allowed) {
       throw new NotFoundError('POST_NOT_FOUND', `Post ${postId} not found`)
@@ -186,13 +194,19 @@ export async function assertPostVotable(postId: PostId, actor: Actor): Promise<v
 export async function assertCommentViewable(
   commentId: PostCommentId,
   actor: Actor
-): Promise<{ boardId: BoardId; boardReadOnly: boolean; access: BoardShape['access'] }> {
+): Promise<{
+  boardId: BoardId
+  boardReadOnly: boolean
+  access: BoardShape['access']
+  projectId: BoardShape['projectId']
+}> {
   const rows = await db
     .select({
       isPrivate: postComments.isPrivate,
       postModerationState: posts.moderationState,
       postPrincipalId: posts.principalId,
       access: boards.access,
+      projectId: boards.projectId,
       boardId: boards.id,
       boardReadOnly: boards.readOnly,
     })
@@ -229,7 +243,7 @@ export async function assertCommentViewable(
       moderationState: row.postModerationState,
       principalId: row.postPrincipalId,
     },
-    { access: row.access }
+    { access: row.access, projectId: row.projectId }
   )
   if (!decision.allowed) {
     throw new NotFoundError('COMMENT_NOT_FOUND', `Comment ${commentId} not found`)
@@ -240,5 +254,6 @@ export async function assertCommentViewable(
   if (row.isPrivate && !isTeamActor(actor)) {
     throw new NotFoundError('COMMENT_NOT_FOUND', `Comment ${commentId} not found`)
   }
-  return { boardId: row.boardId, boardReadOnly: row.boardReadOnly, access: row.access }
+  const { boardId, boardReadOnly, access, projectId } = row
+  return { boardId, boardReadOnly, access, projectId }
 }

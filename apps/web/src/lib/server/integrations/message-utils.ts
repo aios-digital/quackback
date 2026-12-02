@@ -13,11 +13,22 @@ export function getAuthorName(post: {
   return post.authorName || post.authorEmail || 'Anonymous'
 }
 
+/** Section origins, with the project of each post a message links (project-links.ts). */
+export type PostLinks = SectionOrigins & {
+  projectSlugs?: Readonly<Record<string, string>>
+}
+
 /**
- * Build the Quackback post URL, on the feedback section's own host when it has one.
+ * Build the Quackback post URL, on the feedback section's own host when it has
+ * one, under the post's project when `links` names it.
  */
-export function buildPostUrl(links: SectionOrigins, boardSlug: string, postId: string): string {
-  return sectionUrl('feedback', `/b/${boardSlug}/posts/${postId}`, links)
+export function buildPostUrl(links: PostLinks, boardSlug: string, postId: string): string {
+  return sectionUrl(
+    'feedback',
+    `/b/${boardSlug}/posts/${postId}`,
+    links,
+    links.projectSlugs?.[postId]
+  )
 }
 
 /**

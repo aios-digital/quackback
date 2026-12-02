@@ -26,6 +26,7 @@ import {
 } from './changelog-category.service'
 import { isChangelogOpenTo } from './changelog.audience'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
+import { projectAudienceFilter } from '@/lib/server/policy/project-scope'
 import type {
   PublicChangelogEntry,
   PublicChangelogListEntry,
@@ -167,7 +168,9 @@ export async function getPublicChangelogById(
         isNull(boards.deletedAt),
         sql`${boards.access}->>'view' = 'anonymous'`,
         // 5. A test customer's idea is never public.
-        notTestPrincipal(posts.principalId)
+        notTestPrincipal(posts.principalId),
+        // 6. Nor is a post of a project this viewer may not see.
+        projectAudienceFilter(actor, boards.projectId)
       )
     )
 
@@ -295,7 +298,8 @@ export async function listPublicChangelogs(
               isNull(posts.deletedAt),
               eq(posts.moderationState, 'published'),
               isNull(boards.deletedAt),
-              sql`${boards.access}->>'view' = 'anonymous'`
+              sql`${boards.access}->>'view' = 'anonymous'`,
+              projectAudienceFilter(actor, boards.projectId)
             )
           )
       : []

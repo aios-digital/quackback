@@ -7,13 +7,13 @@ export interface RoadmapVisibilityResource {
   visibility: 'public' | 'team' | 'segment'
   visibleSegmentIds: readonly string[] | null
   deletedAt?: Date | string | null
-  /** The roadmap's project; when present, a roadmap of another project is not viewable. */
-  projectId?: string | null
+  /** The roadmap's project (null = none). */
+  projectId: string | null
 }
 
 export function canViewRoadmap(actor: Actor, roadmap: RoadmapVisibilityResource): Decision {
   if (roadmap.deletedAt) return denyDecision('Roadmap not found')
-  if ('projectId' in roadmap && !projectAllowsRow(actor, roadmap.projectId)) {
+  if (!projectAllowsRow(actor, roadmap.projectId)) {
     return denyDecision('Roadmap not found')
   }
   if (isTeamActor(actor)) return allowDecision()

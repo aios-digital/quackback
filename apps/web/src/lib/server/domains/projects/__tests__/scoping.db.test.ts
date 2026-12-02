@@ -4,8 +4,10 @@
  * Two projects, A and B, each with a board, a roadmap, a help center
  * collection, a post and an article. While a request is for project A, every
  * public reader returns A's content only and answers "not found" for B's, by
- * id and by slug; with no project on the request (the flag is off, or the URL
- * has no prefix) every reader returns everything, as it did before projects.
+ * id and by slug. With no project on the request (the URL has no prefix) the
+ * reader sees every project the viewer may see and no gated one it may not
+ * (default-scope.db.test.ts covers that case in full); with the flag off,
+ * everything, as before projects.
  *
  * Inventory of the public readers, and how each is scoped. All of them read
  * the request's project through the central view filters (policy/boards.ts,
@@ -33,9 +35,9 @@
  *  assistant  postsVisibilityConditions (no viewer: a gated project is closed)
  *
  * Left unscoped on purpose: the team's REST (/api/v1) and MCP readers and the
- * admin panel (they administer every project; a request that is not for a
- * project has no scope), the changelog and status pages (not part of a
- * project), and per-user lists (a visitor's own votes, notifications).
+ * admin panel (they administer every project), and the changelog and status
+ * entries themselves (not part of a project; a changelog entry's linked posts
+ * are limited to the viewer's projects).
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createId } from '@quackback/ids'
@@ -59,7 +61,12 @@ import {
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
 import { runWithLogContext } from '@/lib/server/log-context'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
-import { setRequestProject, type RequestProject } from '@/lib/server/policy/project-scope'
+import {
+  setProjectAccess,
+  setRequestProject,
+  type ProjectAccess,
+  type RequestProject,
+} from '@/lib/server/policy/project-scope'
 
 vi.mock('@/lib/server/db', async (original) => ({
   ...(await original<typeof import('@/lib/server/db')>()),
@@ -171,9 +178,17 @@ async function seedSide(slug: string): Promise<Side> {
   }
 }
 
-/** Run `fn` as a request for `project` (or for none). */
-function inProject<T>(project: RequestProject | null, fn: () => Promise<T>): Promise<T> {
+/** The flag on, with no project gated. */
+const OPEN: ProjectAccess = { enabled: true, projects: [] }
+
+/** Run `fn` as a request for `project` (or for none), under `access`. */
+function inProject<T>(
+  project: RequestProject | null,
+  fn: () => Promise<T>,
+  access: ProjectAccess = OPEN
+): Promise<T> {
   return runWithLogContext({ request_id: 'scoping-test' }, async () => {
+    setProjectAccess(access)
     setRequestProject(project)
     return fn()
   })
@@ -317,9 +332,21 @@ describe.skipIf(!fixture.available)('project scoping of the public readers', () 
     })
   })
 
+  /** Both apps, neither gated unless `segmentA` says so. */
+  const access = (segmentA: string | null = null): ProjectAccess => ({
+    enabled: true,
+    projects: [
+      { id: a.project.id, segmentId: segmentA },
+      { id: b.project.id, segmentId: null },
+    ],
+  })
+
   describe('with no project on the request', () => {
-    it('every reader returns everything, as before projects', async () => {
-      await inProject(null, async () => {
+    it.each([
+      ['the flag off', () => ({ enabled: false, projects: [] })],
+      ['no project gated', () => access()],
+    ])('every reader returns everything with %s', async (_label, current) => {
+      const run = async () => {
         const boardIds = (await listPublicBoardsWithStats(visitor)).map((x) => x.id)
         expect(boardIds).toEqual(expect.arrayContaining([a.boardId, b.boardId]))
         expect((await getPublicBoardBySlug(b.boardSlug, visitor))?.id).toBe(b.boardId)
@@ -335,17 +362,20 @@ describe.skipIf(!fixture.available)('project scoping of the public readers', () 
         await expect(
           helpCenterArticleService.getPublicArticleById(b.articleId, visitor)
         ).resolves.toBeTruthy()
-      })
+      }
+      await inProject(null, run, current())
     })
 
-    it('a call outside any request scope behaves the same', async () => {
-      const boardIds = (await listPublicBoardsWithStats(visitor)).map((x) => x.id)
-      expect(boardIds).toEqual(expect.arrayContaining([a.boardId, b.boardId]))
+    it('a call outside any request scope sees no project content', async () => {
+      expect(await listPublicBoardsWithStats(visitor)).toEqual([])
     })
   })
 
   it("the assistant's retrieval adds the project to its post conditions", async () => {
-    const without = await inProject(null, async () => postsVisibilityConditions('public').length)
+    const without = await inProject(null, async () => postsVisibilityConditions('public').length, {
+      enabled: false,
+      projects: [],
+    })
     const scoped = await inProject(
       a.project,
       async () => postsVisibilityConditions('public').length
@@ -369,7 +399,7 @@ describe.skipIf(!fixture.available)('project scoping of the public readers', () 
     const gated = () => ({ ...a.project, segmentId: SEGMENT as string })
 
     async function seenBy(actor: Actor) {
-      return inProject(gated(), async () => ({
+      const read = async () => ({
         boards: (await listPublicBoardsWithStats(actor)).map((x) => x.id),
         post: (await getPublicPostDetail(a.postId, actor))?.id ?? null,
         feed: (await listPublicPosts({ actor })).items.map((p) => p.id),
@@ -381,7 +411,8 @@ describe.skipIf(!fixture.available)('project scoping of the public readers', () 
           .catch(() => null),
         board: (await getPublicBoardBySlug(a.boardSlug, actor))?.id ?? null,
         assistantPostConditions: postsVisibilityConditions('public').length,
-      }))
+      })
+      return inProject(gated(), read, access(SEGMENT))
     }
 
     it('shows a paid member the whole project', async () => {
@@ -422,15 +453,23 @@ describe.skipIf(!fixture.available)('project scoping of the public readers', () 
       expect(closed).not.toEqual(open)
     })
 
-    it('does not gate the other project, or a request with no project', async () => {
+    it('gates a request with no project too, and not the other project', async () => {
       await inProject(b.project, async () => {
         expect((await listPublicBoardsWithStats(ANONYMOUS_ACTOR)).map((x) => x.id)).toEqual([
           b.boardId,
         ])
       })
-      await inProject(null, async () => {
-        expect((await listPublicBoardsWithStats(ANONYMOUS_ACTOR)).length).toBe(2)
-      })
+      await inProject(
+        null,
+        async () => {
+          expect((await listPublicBoardsWithStats(ANONYMOUS_ACTOR)).map((x) => x.id)).toEqual([
+            b.boardId,
+          ])
+          expect(await getPublicPostDetail(a.postId, ANONYMOUS_ACTOR)).toBeNull()
+          expect((await listPublicBoardsWithStats(paid)).length).toBe(2)
+        },
+        access(SEGMENT)
+      )
     })
   })
 })

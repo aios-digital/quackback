@@ -94,7 +94,7 @@ export async function createComment(
       isCommentsLocked: post.isCommentsLocked,
       isMerged: !!post.canonicalPostId,
     },
-    { access: board.access },
+    { access: board.access, projectId: board.projectId },
     portalConfig.moderationDefault.requireApproval
   )
   if (!decision.allowed) {

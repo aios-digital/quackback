@@ -214,7 +214,7 @@ describe.skipIf(!dbAvailable)('postViewFilter ↔ canViewPost parity (execution-
           const expectMemoryAllowed = canViewPost(
             actor,
             { moderationState: state, principalId: P_AUTHOR },
-            { access: shape.access }
+            { projectId: null, access: shape.access }
           ).allowed
 
           // postViewFilter's non-team branch references boards.* via

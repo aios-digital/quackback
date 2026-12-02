@@ -328,7 +328,7 @@ const matrix: Row[] = [
 describe('canViewBoard — full access × actor matrix', () => {
   for (const row of matrix) {
     it(row.name, () => {
-      const decision = canViewBoard(row.actor, { access: row.access })
+      const decision = canViewBoard(row.actor, { projectId: null, access: row.access })
       if (row.expected) {
         expect(decision).toEqual({ allowed: true })
       } else {
@@ -343,24 +343,26 @@ describe('canViewBoard — full access × actor matrix', () => {
 
 describe('canViewBoard — idempotence + freshness', () => {
   it('returns a fresh decision object each call (no shared state)', () => {
-    const a = canViewBoard(ANONYMOUS_ACTOR, { access: A.public })
-    const b = canViewBoard(ANONYMOUS_ACTOR, { access: A.public })
+    const a = canViewBoard(ANONYMOUS_ACTOR, { projectId: null, access: A.public })
+    const b = canViewBoard(ANONYMOUS_ACTOR, { projectId: null, access: A.public })
     expect(a).not.toBe(b) // different references
     expect(a).toEqual(b) // structurally equal
   })
 
   it('a board with extra fields beyond access still works (structural typing)', () => {
-    // canViewBoard's input type is `{ access: BoardAccess }`. By
+    // canViewBoard's input type is `{ access: BoardAccess; projectId: null }`. By
     // structural typing, a richer board record (with settings, timestamps,
     // …) is accepted without casts. This guards against any future refactor
     // that tightens the input shape and breaks list-query callers that pass
     // the full row.
     interface FatBoard {
+      projectId: null
       access: BoardAccess
       settings: Record<string, unknown>
       label: string
     }
     const board: FatBoard = {
+      projectId: null,
       access: A.public,
       settings: {},
       label: 'noise',

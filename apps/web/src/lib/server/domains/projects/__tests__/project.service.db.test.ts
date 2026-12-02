@@ -1,6 +1,6 @@
 /**
  * Projects against the real database (rolled back after each test): the
- * slug rules, soft delete, and what a deleted project leaves behind.
+ * slug rules, soft delete, and the refusal to delete a project still in use.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
@@ -117,19 +117,31 @@ describe.skipIf(!fixture.available)('projects', () => {
     )
   })
 
-  it('soft-deletes a project, frees its slug and leaves its boards, roadmaps and collections unassigned', async () => {
+  it.each(['board', 'roadmap', 'collection'] as const)(
+    'refuses to delete a project while a %s is assigned, and releases nothing',
+    async (kind) => {
+      const project = await createProject({ slug: 'snapshot', name: 'Snapshot' })
+      const table = { board: boards, roadmap: roadmaps, collection: helpCenterCategories }[kind]
+      const [row] = await testDb
+        .insert(table)
+        .values({ name: 'Ideas', slug: 'ideas', projectId: project.id })
+        .returning()
+
+      await expect(deleteProject(project.id)).rejects.toMatchObject({
+        code: 'PROJECT_IN_USE',
+        message: expect.stringContaining(`1 ${kind}`),
+      })
+      expect((await getProjectById(project.id))?.id).toBe(project.id)
+      const [kept] = await testDb.select().from(table).where(eq(table.id, row!.id))
+      expect(kept?.projectId).toBe(project.id)
+    }
+  )
+
+  it('soft-deletes an unused project and frees its slug; deleted content does not hold it', async () => {
     const project = await createProject({ slug: 'snapshot', name: 'Snapshot' })
     const [board] = await testDb
       .insert(boards)
-      .values({ name: 'Ideas', slug: 'ideas', projectId: project.id })
-      .returning()
-    const [roadmap] = await testDb
-      .insert(roadmaps)
-      .values({ name: 'Plan', slug: 'plan', projectId: project.id })
-      .returning()
-    const [category] = await testDb
-      .insert(helpCenterCategories)
-      .values({ name: 'Docs', slug: 'docs', projectId: project.id })
+      .values({ name: 'Ideas', slug: 'ideas', projectId: project.id, deletedAt: new Date() })
       .returning()
 
     await deleteProject(project.id)
@@ -137,16 +149,9 @@ describe.skipIf(!fixture.available)('projects', () => {
     expect(await getProjectBySlug('snapshot')).toBeNull()
     expect(await getProjectById(project.id)).toBeNull()
     expect(await listProjects()).toEqual([])
+    // The deleted board keeps its project: restoring it must not publish it.
     const [boardRow] = await testDb.select().from(boards).where(eq(boards.id, board!.id))
-    expect(boardRow?.projectId).toBeNull()
-    expect(boardRow?.deletedAt).toBeNull()
-    const [roadmapRow] = await testDb.select().from(roadmaps).where(eq(roadmaps.id, roadmap!.id))
-    expect(roadmapRow?.projectId).toBeNull()
-    const [categoryRow] = await testDb
-      .select()
-      .from(helpCenterCategories)
-      .where(eq(helpCenterCategories.id, category!.id))
-    expect(categoryRow?.projectId).toBeNull()
+    expect(boardRow?.projectId).toBe(project.id)
 
     // The slug can be used again, and deleting twice is a not-found.
     expect((await createProject({ slug: 'snapshot', name: 'Snapshot 2' })).slug).toBe('snapshot')

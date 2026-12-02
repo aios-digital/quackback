@@ -248,7 +248,10 @@ describe.skipIf(!dbAvailable)('boardViewFilter ↔ canViewBoard parity (executio
         expect(seededRow, `seed row missing for ${accessCase.name}`).toBeDefined()
         if (!seededRow) return
 
-        const expectMemoryAllowed = canViewBoard(actor, { access: accessCase.access }).allowed
+        const expectMemoryAllowed = canViewBoard(actor, {
+          projectId: null,
+          access: accessCase.access,
+        }).allowed
 
         // Use eq() for the id check so the TypeID column mapper converts
         // the TypeID string to UUID — bypassing the mapper with a raw

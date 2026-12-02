@@ -97,7 +97,9 @@ function postUrl(boardSlug: string, postId: string): string {
  * the access matrix there.
  */
 export function postsVisibilityConditions(ceiling: ContentAudience) {
-  const project = projectScopeFilterForUnresolvedViewer(boards.projectId)
+  const project = projectScopeFilterForUnresolvedViewer(boards.projectId, {
+    forTeam: ceiling !== 'public',
+  })
   const base = [
     isNull(posts.deletedAt),
     isNull(posts.canonicalPostId),

@@ -19,6 +19,7 @@ import {
   rememberRequestPrincipal,
   type RequestSession,
 } from '@/lib/server/auth/request-session'
+import { setRequestProject } from '@/lib/server/policy/project-scope'
 import { memoizePerRequest } from '@/lib/server/request-memo'
 import { logger } from '@/lib/server/logger'
 import { SEAT_PAUSED_DENIAL } from '@/lib/shared/billing/seat-paused'
@@ -180,6 +181,11 @@ export async function requireAuth(options?: RequireAuthOptions): Promise<AuthCon
       `Access denied: Requires permission '${options.permission}', role ${role} lacks it`
     )
   }
+
+  // A permission gate is the team administering every project. A call made, or
+  // preloaded, from a project's page names that project; it must not narrow
+  // what the admin panel reads.
+  if (options?.permission) setRequestProject(null)
 
   return {
     settings: {

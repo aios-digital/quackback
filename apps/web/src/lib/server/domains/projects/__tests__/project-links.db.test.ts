@@ -7,7 +7,16 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createId } from '@quackback/ids'
 import type { BoardId, PostId, PrincipalId } from '@quackback/ids'
-import { boards, posts, principal } from '@/lib/server/db'
+import {
+  boards,
+  helpCenterArticles,
+  helpCenterCategories,
+  helpCenterRedirectRules,
+  posts,
+  principal,
+} from '@/lib/server/db'
+import { allOnPrimary } from '@/lib/shared/section-links'
+import { buildPostUrl } from '@/lib/server/integrations/message-utils'
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
 
 const state = vi.hoisted(() => ({ flagOn: true }))
@@ -20,8 +29,10 @@ vi.mock('@/lib/server/domains/settings/settings.service', () => ({
   getFeatureFlags: async () => ({ multipleProjects: state.flagOn }),
 }))
 
-const { createProject, deleteProject } = await import('../project.service')
-const { projectSlugForPost, withPostProjectPrefix } = await import('@/lib/server/project-links')
+const { createProject } = await import('../project.service')
+const { projectSlugForPost, withPostProjectPrefix, postLinks, projectSlugForCategory } =
+  await import('@/lib/server/project-links')
+const { resolveRedirectRule } = await import('../../help-center/help-center-redirect-rules.service')
 
 const fixture = await createDbTestFixture({
   probe: async (db) => {
@@ -74,8 +85,50 @@ describe.skipIf(!fixture.available)('links of posts under their project', () => 
     state.flagOn = false
     expect(await projectSlugForPost(onProject)).toBeNull()
     state.flagOn = true
-    await deleteProject(project.id)
+    const { projects, eq } = await import('@/lib/server/db')
+    await testDb.update(projects).set({ deletedAt: new Date() }).where(eq(projects.id, project.id))
     expect(await projectSlugForPost(onProject)).toBeNull()
+  })
+
+  it("builds an email or webhook link under each post's own project", async () => {
+    const project = await createProject({ slug: 'tajer-pro', name: 'Tajer Pro' })
+    const onProject = await postOn(project.id)
+    const plain = await postOn(null)
+    const origins = allOnPrimary('https://p.example.com')
+    const links = await postLinks(origins, onProject, plain)
+    expect(buildPostUrl(links, 'ideas', onProject)).toBe(
+      `https://p.example.com/tajer-pro/b/ideas/posts/${onProject}`
+    )
+    expect(buildPostUrl(links, 'ideas', plain)).toBe(`https://p.example.com/b/ideas/posts/${plain}`)
+    state.flagOn = false
+    expect(await postLinks(origins, onProject)).toEqual(origins)
+  })
+
+  it("redirects an old help center path into the target's project", async () => {
+    const project = await createProject({ slug: 'tajer-pro', name: 'Tajer Pro' })
+    const categoryId = createId('kb_category')
+    const articleId = createId('kb_article')
+    await testDb
+      .insert(helpCenterCategories)
+      .values({ id: categoryId, slug: 'tp-guides', name: 'G', projectId: project.id })
+    await testDb.insert(helpCenterArticles).values({
+      id: articleId,
+      categoryId,
+      slug: 'tp-start',
+      title: 'Start',
+      content: 'c',
+      principalId: AUTHOR,
+      publishedAt: new Date(Date.now() - 60_000),
+    })
+    await testDb.insert(helpCenterRedirectRules).values([
+      { path: '/hc/old-article', targetType: 'article', targetId: articleId },
+      { path: '/hc/old-category', targetType: 'category', targetId: categoryId },
+    ])
+    expect(await projectSlugForCategory('tp-guides')).toBe('tajer-pro')
+    expect(await resolveRedirectRule('/hc/old-article')).toBe(
+      '/tajer-pro/hc/articles/tp-guides/tp-start'
+    )
+    expect(await resolveRedirectRule('/hc/old-category')).toBe('/tajer-pro/hc/categories/tp-guides')
   })
 
   it('does not throw for a post that does not exist', async () => {
