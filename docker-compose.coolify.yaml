@@ -1,0 +1,152 @@
+# The gcs24 customer portal on Coolify ("Docker Compose" build pack).
+# No service publishes a host port: `tunnel` reaches `app`, only `app` and `backup`
+# reach the datastores. Every ${VAR:?} is set in the Coolify UI; see deploy/gcs24/README.md.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      BASE_URL: ${BASE_URL:?}
+      SECRET_KEY: ${SECRET_KEY:?}
+      DATABASE_URL: postgresql://quackback:${POSTGRES_PASSWORD:?}@postgres:5432/quackback
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: quackback
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: quackback
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
+      S3_FORCE_PATH_STYLE: 'true'
+      S3_PROXY: 'true'
+      # AGPL: the portal links to the source of the version it runs.
+      SOURCE_CODE_URL: ${SOURCE_CODE_URL:?}
+      # Only this address may claim the first-run setup.
+      SETUP_OWNER_EMAIL: ${SETUP_OWNER_EMAIL:?}
+      TRUSTED_CLIENT_IP_HEADER: cf-connecting-ip
+      DISABLE_TELEMETRY: 'true'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    mem_limit: 2g
+
+  postgres:
+    build:
+      context: ./docker/postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quackback
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: quackback
+    volumes:
+      - portal-db:/var/lib/postgresql
+    command: postgres -c shared_preload_libraries=pg_cron -c cron.database_name=quackback -c max_connections=200
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U quackback -d quackback -h localhost']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1g
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z@sha256:635197cb9f36d01bee221d34d1c7d7960f6a95c48b0b6c01d99cd13bdae51a46
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: quackback
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    command: server /data
+    volumes:
+      - portal-uploads:/data
+    healthcheck:
+      test: ['CMD', 'silo', 'healthcheck', 'ready']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 quackback \"$$MINIO_ROOT_PASSWORD\" &&
+      mc mb --ignore-existing local/quackback"
+    restart: 'no'
+
+  # Nightly encrypted backup of the database and the uploads, plus one at every start.
+  backup:
+    build:
+      context: ./deploy/gcs24/backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGUSER: quackback
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: quackback
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?}
+      BACKUP_DEST: ':s3:${R2_BUCKET:?}/gcs24-portal'
+      RCLONE_S3_PROVIDER: Cloudflare
+      RCLONE_S3_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
+      RCLONE_S3_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
+      RCLONE_S3_ENDPOINT: ${R2_ENDPOINT:?}
+      RCLONE_S3_NO_CHECK_BUCKET: 'true'
+      # The portal's own object store, as a separate named remote: its settings win over RCLONE_S3_*.
+      UPLOADS_SOURCE: 'uploads:quackback'
+      RCLONE_CONFIG_UPLOADS_TYPE: s3
+      RCLONE_CONFIG_UPLOADS_PROVIDER: Minio
+      RCLONE_CONFIG_UPLOADS_ENDPOINT: http://minio:9000
+      RCLONE_CONFIG_UPLOADS_ACCESS_KEY_ID: quackback
+      RCLONE_CONFIG_UPLOADS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
+    # Unhealthy when the last successful backup is older than 26 hours.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bash',
+          '-c',
+          'test -f /tmp/last_ok && [ $$(( $$(date +%s) - $$(cat /tmp/last_ok) )) -lt 93600 ]',
+        ]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 15m
+    mem_limit: 512m
+
+  # Publishes the portal through a Cloudflare named tunnel (hostname -> http://app:3000).
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?}
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 128m
+
+volumes:
+  portal-db:
+  portal-uploads:
