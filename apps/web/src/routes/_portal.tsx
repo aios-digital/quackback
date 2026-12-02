@@ -11,6 +11,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { fetchUserAvatar } from '@/lib/server/functions/portal'
 import { unreadCountQuery } from '@/lib/client/hooks/use-notifications-queries'
+import { portalQueries } from '@/lib/client/queries/portal'
 import { getMyPortalPermissionsFn } from '@/lib/server/functions/portal-permissions'
 import { PortalPermissionsProvider } from '@/lib/client/hooks/use-portal-permissions'
 import { isTeamMember } from '@/lib/shared/roles'
@@ -260,6 +261,13 @@ export const Route = createFileRoute('/_portal')({
       publicPortalConfig,
       registeredAuthProviders,
     })
+
+    // The project switcher in the header (multipleProjects). Started here and
+    // streamed with the page, so the switcher is in the first paint; a failure
+    // only leaves the switcher out until the browser asks again.
+    if (settings.featureFlags?.multipleProjects) {
+      void queryClient.prefetchQuery(portalQueries.projects())
+    }
 
     const { locale, messages } = await portalIntlPromise
 

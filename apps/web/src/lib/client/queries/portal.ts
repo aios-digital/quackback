@@ -11,6 +11,7 @@ import {
   fetchPublicRoadmapPosts,
   fetchPortalData,
 } from '@/lib/server/functions/portal'
+import { fetchPortalProjects } from '@/lib/server/functions/portal-projects'
 
 /**
  * Query families whose payload depends on who the viewer is: the tag catalog
@@ -28,6 +29,7 @@ import {
 export const VIEWER_SCOPED_PORTAL_QUERY_KEYS: readonly (readonly string[])[] = [
   ['portal', 'tags'],
   ['portal', 'boards'],
+  ['portal', 'projects'],
   ['portal', 'data'],
   ['portal', 'posts'],
   ['portal', 'post'],
@@ -123,6 +125,18 @@ export const portalQueries = {
           },
         }
       },
+    }),
+
+  /**
+   * The projects this viewer may switch between and the page's own project
+   * (multipleProjects). Viewer-scoped: a gated project is listed only to its
+   * members.
+   */
+  projects: () =>
+    queryOptions({
+      queryKey: ['portal', 'projects'],
+      queryFn: () => fetchPortalProjects(),
+      staleTime: 60_000,
     }),
 
   /**

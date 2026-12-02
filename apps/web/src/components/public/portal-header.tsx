@@ -6,6 +6,7 @@ import { Link, useRouter, useRouterState, useRouteContext } from '@tanstack/reac
 import { useTheme } from 'next-themes'
 import { crossHostTabHref, isHelpPath, isTabActive, type PortalNavItem } from './portal-header-nav'
 import { usePortalNavItems } from './use-portal-nav-items'
+import { ProjectSwitcher } from './project-switcher'
 import { isPortalSupportSurfaceEnabled } from '@/lib/shared/support-surfaces'
 import { useIntl, FormattedMessage } from 'react-intl'
 import { cn } from '@/lib/shared/utils'
@@ -377,6 +378,7 @@ export function PortalHeader({
               </span>
             )}
           </Link>
+          <ProjectSwitcher />
           <div className="order-last -mx-1 mt-1 basis-full overflow-x-auto px-1 scrollbar-none md:order-none md:mt-0 md:min-w-0 md:flex-1 md:basis-auto">
             <Navigation
               navItems={navItems}

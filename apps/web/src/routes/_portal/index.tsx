@@ -1,6 +1,6 @@
 import { Suspense, useDeferredValue, useState } from 'react'
 import { createFileRoute, notFound, redirect, useRouteContext } from '@tanstack/react-router'
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ViewerPortalNoBoards } from '@/components/public/portal-no-boards'
 import { FeedbackContainer } from '@/components/public/feedback/feedback-container'
@@ -20,6 +20,46 @@ import { getShowPoweredByFn } from '@/lib/server/functions/powered-by'
 import { useSessionContext, useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
 import { portalFeedSearchSchema } from '@/lib/shared/portal-feed-search'
 import { pageCanonical } from '@/lib/shared/section-links'
+import { withProjectPrefix } from '@/lib/shared/project-rewrite'
+import {
+  ProjectChooser,
+  ProjectDenied,
+  ProjectHero,
+  type ProjectCardData,
+} from '@/components/public/projects/project-views'
+
+/** What the root page is for, once projects are on (see the loader). */
+export type ProjectView =
+  | { kind: 'none' }
+  | { kind: 'chooser'; projects: ProjectCardData[] }
+  | { kind: 'project'; project: ProjectCardData }
+  | { kind: 'denied' }
+
+const NO_PROJECT_VIEW: ProjectView = { kind: 'none' }
+
+/**
+ * Which page the root is, with projects on: a project's own home, the access
+ * message for a gated project, a chooser when the visitor can see several, or
+ * (for exactly one) a redirect into it. With none, the page as it always was.
+ */
+async function resolveProjectView(
+  queryClient: QueryClient,
+  enabled: boolean | undefined
+): Promise<ProjectView> {
+  if (!enabled) return NO_PROJECT_VIEW
+  const { projects, current, denied } = await queryClient.ensureQueryData(portalQueries.projects())
+  if (denied) return { kind: 'denied' }
+  if (current) {
+    const own = projects.find((project) => project.slug === current.slug)
+    const sections = own?.sections ?? { boards: false, roadmap: false, helpCenter: false }
+    return { kind: 'project', project: { ...current, sections } }
+  }
+  // An unprefixed root: the visitor picks an app (one app needs no picking).
+  // The destination is another page load, so a redirect by address.
+  if (projects.length === 1) throw redirect({ href: withProjectPrefix('/', projects[0]!.slug) })
+  if (projects.length > 1) return { kind: 'chooser', projects }
+  return NO_PROJECT_VIEW
+}
 
 const searchSchema = portalFeedSearchSchema
 
@@ -72,6 +112,10 @@ export const Route = createFileRoute('/_portal/')({
       throw notFound()
     }
 
+    const projectView = await resolveProjectView(queryClient, org.featureFlags?.multipleProjects)
+    // The chooser and the access message have no feed to load.
+    const showsFeed = projectView.kind === 'none' || projectView.kind === 'project'
+
     // Parse search params for initial SSR (not using loaderDeps to avoid re-execution)
     const searchParams = location.search as z.infer<typeof searchSchema>
 
@@ -83,9 +127,11 @@ export const Route = createFileRoute('/_portal/')({
     // prefetch tier used for the vote sidebar on the post-detail route.
     // prefetchQuery never rejects (it swallows the queryFn error into the
     // cache), so no rejection handler is needed here.
-    void queryClient.prefetchQuery(
-      portalQueries.portalData(portalDataParams(searchParams, session?.user?.id))
-    )
+    if (showsFeed) {
+      void queryClient.prefetchQuery(
+        portalQueries.portalData(portalDataParams(searchParams, session?.user?.id))
+      )
+    }
 
     const { showBadge: showPoweredBy, sourceUrl: sourceCodeUrl } = await getShowPoweredByFn()
     return {
@@ -99,12 +145,16 @@ export const Route = createFileRoute('/_portal/')({
       canonicalUrl: pageCanonical('feedback', '/', context),
       showPoweredBy,
       sourceCodeUrl,
+      projectView,
     }
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {}
-    const { workspaceName, canonicalUrl } = loaderData
-    const title = `Feedback - ${workspaceName}`
+    const { workspaceName, canonicalUrl, projectView } = loaderData
+    const title =
+      projectView.kind === 'project'
+        ? `${projectView.project.name} - ${workspaceName}`
+        : `Feedback - ${workspaceName}`
     const description = `Submit and vote on feature requests for ${workspaceName}. Help shape what gets built next.`
     return {
       meta: [
@@ -123,14 +173,32 @@ export const Route = createFileRoute('/_portal/')({
 })
 
 function PublicPortalPage() {
-  const { showPoweredBy, sourceCodeUrl } = Route.useLoaderData()
+  const { showPoweredBy, sourceCodeUrl, projectView = NO_PROJECT_VIEW } = Route.useLoaderData()
   const settings = useWorkspaceSettings()
   // Input typed while the feed loads is carried only within this visit's feed.
   const [feedHandoff] = useState(createFeedHandoff)
+  if (projectView.kind === 'chooser') {
+    return (
+      <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-6">
+        <ProjectChooser projects={projectView.projects} />
+      </div>
+    )
+  }
+  if (projectView.kind === 'denied') {
+    return (
+      <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-6">
+        <ProjectDenied />
+      </div>
+    )
+  }
   return (
     <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-6">
       {/* Hero renders immediately (context-only, no feed dependency). */}
-      <PortalHero />
+      {projectView.kind === 'project' ? (
+        <ProjectHero project={projectView.project} />
+      ) : (
+        <PortalHero />
+      )}
       {/* Only the feed region suspends on the streamed portalData query. */}
       <FeedHandoffContext.Provider value={feedHandoff}>
         <Suspense
