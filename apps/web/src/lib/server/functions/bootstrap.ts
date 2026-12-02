@@ -395,7 +395,12 @@ const getBootstrapDataInternal = createServerOnlyFn(async (): Promise<BootstrapD
     acceptLanguage: headers.get('accept-language'),
     mainLanguage: languageConfig.mainLanguage,
   })
-  const visitorLocale = personLocale
+  // With the portal in the main language only, everyone but a teammate gets it.
+  const visitorLocale = languageConfig.portalMainLanguageOnly
+    ? teammate
+      ? personLocale
+      : resolvePersonLocale({ mainLanguage: languageConfig.mainLanguage, forceMainLanguage: true })
+    : personLocale
   const chosen = chosenLocale ? normalizeLocale(chosenLocale) : null
 
   // Ask for the prefers-color-scheme client hint, so Chromium sends the OS

@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Idioma",
   "admin.settings.language.main.label": "Idioma principal",
   "admin.settings.language.main.description": "El idioma en el que escribes tus artículos, categorías y mensajes.",
+  "admin.settings.language.portalMainOnly.label": "Mostrar el portal solo en el idioma principal",
+  "admin.settings.language.portalMainOnly.description": "El portal de comentarios, el centro de ayuda, el widget y las páginas de inicio de sesión aparecen siempre en el idioma principal. Tu equipo conserva su propio idioma.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "¿Cambiar el idioma principal a este: {language}?",
   "admin.settings.language.confirm.relabel": "Tus {articles, plural, one {# artículo} other {# artículos}} y {collections, plural, one {# colección} other {# colecciones}} se marcarán con este idioma: {language}. No se reescribe ni se traduce nada.",

@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Язык",
   "admin.settings.language.main.label": "Основной язык",
   "admin.settings.language.main.description": "Язык, на котором вы пишете статьи, категории и сообщения.",
+  "admin.settings.language.portalMainOnly.label": "Показывать портал только на основном языке",
+  "admin.settings.language.portalMainOnly.description": "Портал обратной связи, центр поддержки, виджет и страницы входа всегда отображаются на основном языке. Ваша команда сохраняет свой язык.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Сделать основным этот язык: {language}?",
   "admin.settings.language.confirm.relabel": "Этим языком ({language}) будут отмечены: {articles, plural, one {# статья} few {# статьи} many {# статей} other {# статьи}} и {collections, plural, one {# коллекция} few {# коллекции} many {# коллекций} other {# коллекции}}. Ничего не переписывается и не переводится.",

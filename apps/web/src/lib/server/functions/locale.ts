@@ -1,4 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
+import type { UserId } from '@quackback/ids'
+import { isTeamMember } from '@/lib/shared/roles'
 import {
   normalizeLocale,
   resolvePersonLocale,
@@ -21,6 +23,25 @@ async function chosenLocaleOfRequest(headers: Headers): Promise<string | null> {
 }
 
 /**
+ * Whether the portal must show the main language only to this request: the
+ * workspace option is on and the viewer is not a teammate. The team check
+ * only runs when the option is on, so a workspace without it pays nothing.
+ */
+async function mainLanguageOnlyFor(
+  language: { portalMainLanguageOnly: boolean },
+  headers: Headers
+): Promise<boolean> {
+  if (!language.portalMainLanguageOnly) return false
+  if (!headers.get('cookie')) return true
+  const { getRequestSession, getRequestPrincipal } =
+    await import('@/lib/server/auth/request-session')
+  const session = await getRequestSession().catch(() => null)
+  if (!session?.user?.id) return true
+  const principal = await getRequestPrincipal(session.user.id as UserId).catch(() => null)
+  return !(principal && principal.blockedAt == null && isTeamMember(principal.role))
+}
+
+/**
  * The portal locale: the signed-in person's chosen language, then the
  * browser language, then the main language.
  *
@@ -40,6 +61,7 @@ export const getPortalLocaleFn = createServerFn({ method: 'GET' }).handler(async
     chosen,
     acceptLanguage: headers.get('accept-language'),
     mainLanguage: language.mainLanguage,
+    forceMainLanguage: await mainLanguageOnlyFor(language, headers),
   })
 })
 
@@ -71,6 +93,7 @@ export const getWidgetLocaleFn = createServerFn({ method: 'GET' })
       hostLocale: data.explicitLocale,
       acceptLanguage: headers.get('accept-language'),
       mainLanguage: language.mainLanguage,
+      forceMainLanguage: await mainLanguageOnlyFor(language, headers),
     })
     return { locale, chosenLocale: chosen ? normalizeLocale(chosen) : null }
   })

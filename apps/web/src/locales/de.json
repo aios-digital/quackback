@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Sprache",
   "admin.settings.language.main.label": "Hauptsprache",
   "admin.settings.language.main.description": "Die Sprache, in der du deine Artikel, Boards und Nachrichten schreibst.",
+  "admin.settings.language.portalMainOnly.label": "Das Portal nur in der Hauptsprache anzeigen",
+  "admin.settings.language.portalMainOnly.description": "Das Feedback-Portal, das Hilfe-Center, das Widget und die Anmeldeseiten erscheinen immer in der Hauptsprache. Dein Team behält seine eigene Sprache.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Hauptsprache auf {language} umstellen?",
   "admin.settings.language.confirm.relabel": "Deine {articles, plural, one {# Artikel} other {# Artikel}} und {collections, plural, one {# Sammlung} other {# Sammlungen}} werden als {language} markiert. Nichts wird umgeschrieben oder übersetzt.",

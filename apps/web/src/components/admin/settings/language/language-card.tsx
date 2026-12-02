@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { AUTOSAVE } from '@/lib/client/autosave'
 import { useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
 import { updateLanguageSettingsFn } from '@/lib/server/functions/language-settings'
@@ -28,7 +29,7 @@ import { useLanguageNames } from './use-language-name'
 // The confirmation loads when a new main language is picked, not with the page.
 const MainLanguageConfirm = lazy(() => import('./main-language-confirm'))
 
-const DEFAULT_CONFIG: LanguageConfig = { mainLanguage: 'en' }
+const DEFAULT_CONFIG: LanguageConfig = { mainLanguage: 'en', portalMainLanguageOnly: false }
 
 export function LanguageCard() {
   const intl = useIntl()
@@ -41,7 +42,8 @@ export function LanguageCard() {
 
   const save = useMutation({
     meta: AUTOSAVE,
-    mutationFn: (data: { mainLanguage: SupportedLocale }) => updateLanguageSettingsFn({ data }),
+    mutationFn: (data: { mainLanguage?: SupportedLocale; portalMainLanguageOnly?: boolean }) =>
+      updateLanguageSettingsFn({ data }),
     onSuccess: (next) => {
       setConfig(next)
       // The root context carries the settings every page reads, and the help
@@ -94,6 +96,29 @@ export function LanguageCard() {
                 ))}
               </SelectContent>
             </Select>
+          }
+        />
+        <SettingRow
+          label={
+            <FormattedMessage
+              id="admin.settings.language.portalMainOnly.label"
+              defaultMessage="Show the portal in the main language only"
+            />
+          }
+          description={
+            <FormattedMessage
+              id="admin.settings.language.portalMainOnly.description"
+              defaultMessage="The feedback portal, help center, widget and sign-in pages always appear in the main language. Your team keeps its own language."
+            />
+          }
+          htmlFor="portal-main-language-only"
+          control={
+            <Switch
+              id="portal-main-language-only"
+              checked={config.portalMainLanguageOnly}
+              disabled={save.isPending}
+              onCheckedChange={(next) => save.mutate({ portalMainLanguageOnly: next })}
+            />
           }
         />
       </SettingRows>

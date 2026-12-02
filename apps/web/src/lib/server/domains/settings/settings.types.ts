@@ -1019,13 +1019,19 @@ export interface HelpCenterLocalesConfig {
  * for pages and emails: a person who has not chosen a language and whose
  * browser's language the product does not have gets it. The help center's
  * `locales.default` is kept equal to it.
+ *
+ * `portalMainLanguageOnly` (off by default) makes the portal, help center,
+ * widget and sign-in pages render in the main language for everyone who is
+ * not on the team, whatever language they chose or their browser sends.
  */
 export interface LanguageConfig {
   mainLanguage: string
+  portalMainLanguageOnly: boolean
 }
 
 export const DEFAULT_LANGUAGE_CONFIG: LanguageConfig = {
   mainLanguage: 'en',
+  portalMainLanguageOnly: false,
 }
 
 export const DEFAULT_HELP_CENTER_LOCALES_CONFIG: HelpCenterLocalesConfig = {

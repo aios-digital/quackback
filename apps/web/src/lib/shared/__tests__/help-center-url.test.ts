@@ -201,6 +201,20 @@ describe('resolveHcLandingLocale', () => {
     ).toBeNull()
   })
 
+  it('stays on the main-language homepage whatever the cookie, person or browser say, when the portal is main-language only', () => {
+    for (const cookieLocale of ['fr', 'en', null]) {
+      expect(
+        resolveHcLandingLocale({
+          ...base,
+          cookieLocale,
+          chosenLocale: 'de',
+          acceptLanguage: 'fr-FR',
+          mainLanguageOnly: true,
+        })
+      ).toBeNull()
+    }
+  })
+
   it("a switcher choice still wins over the person's own language", () => {
     expect(
       resolveHcLandingLocale({

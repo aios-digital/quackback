@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Język",
   "admin.settings.language.main.label": "Język główny",
   "admin.settings.language.main.description": "Język, w którym piszesz artykuły, tablice i wiadomości.",
+  "admin.settings.language.portalMainOnly.label": "Pokazuj portal tylko w języku głównym",
+  "admin.settings.language.portalMainOnly.description": "Portal opinii, centrum pomocy, widżet i strony logowania zawsze wyświetlają się w języku głównym. Twój zespół zachowuje własny język.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Zmienić język główny na ten: {language}?",
   "admin.settings.language.confirm.relabel": "Tym językiem ({language}) zostaną oznaczone: {articles, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}} i {collections, plural, one {# kolekcja} few {# kolekcje} many {# kolekcji} other {# kolekcji}}. Nic nie zostanie przepisane ani przetłumaczone.",

@@ -11,7 +11,8 @@ import { PERMISSIONS } from '@/lib/shared/permissions'
 import { SUPPORTED_LOCALES } from '@/lib/shared/i18n'
 
 export const updateLanguageSettingsSchema = z.object({
-  mainLanguage: z.enum(SUPPORTED_LOCALES),
+  mainLanguage: z.enum(SUPPORTED_LOCALES).optional(),
+  portalMainLanguageOnly: z.boolean().optional(),
 })
 
 export const getLanguageSettingsFn = createServerFn({ method: 'GET' }).handler(async () => {

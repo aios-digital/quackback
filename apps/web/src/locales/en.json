@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Language",
   "admin.settings.language.main.label": "Main language",
   "admin.settings.language.main.description": "The language you write your articles, boards and messages in.",
+  "admin.settings.language.portalMainOnly.label": "Show the portal in the main language only",
+  "admin.settings.language.portalMainOnly.description": "The feedback portal, help center, widget and sign-in pages always appear in the main language. Your team keeps its own language.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Switch your main language to {language}?",
   "admin.settings.language.confirm.relabel": "Your {articles, plural, one {# article} other {# articles}} and {collections, plural, one {# collection} other {# collections}} will be marked as {language}. Nothing is rewritten or translated.",

@@ -882,6 +882,9 @@ export const INLINE_CLASSIFICATIONS: Record<string, Classification> = {
   'lib/server/functions/bootstrap.ts::getSessionAndRole::isTeamMember': NOT_A_GATE(
     'sends a teammate on a section host the primary admin address for a plain link; the presented role stays portal-tier'
   ),
+  'lib/server/functions/locale.ts::mainLanguageOnlyFor::isTeamMember': NOT_A_GATE(
+    'lets a teammate keep their own language when the portal is set to the main language only; shows a language, grants nothing'
+  ),
   'lib/server/functions/widget-auth.ts::getWidgetSession::isTeamMember': NOT_A_GATE(
     'sets canPortalHandoff from the stored role; presented session role stays portal-tier'
   ),

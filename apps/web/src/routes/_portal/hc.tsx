@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, Outlet, useRouterState } from '@tanstack/react-router'
 import { HelpCenterLocaleSwitcher } from '@/components/help-center/help-center-locale-switcher'
+import { isTeamMember } from '@/lib/shared/roles'
 import { hcPathLocale, parseHcLocalePath } from '@/lib/shared/help-center-url'
 import { AreaMessages } from '@/components/shared/area-messages'
 import { DEFAULT_LOCALE, isRtlLocale, seedAreaMessages } from '@/lib/shared/i18n'
@@ -28,7 +29,11 @@ export const Route = createFileRoute('/_portal/hc')({
       ),
       typeof window === 'undefined' ? setPublicDocumentCacheHeaders() : undefined,
     ])
-    return { helpCenterConfig, messages }
+    // With the portal in the main language only, visitors get no language
+    // switcher; teammates keep it.
+    const showLocaleSwitcher =
+      settings?.languageConfig?.portalMainLanguageOnly !== true || isTeamMember(context.userRole)
+    return { helpCenterConfig, messages, showLocaleSwitcher }
   },
   head: ({ loaderData }) => {
     const indexable = loaderData?.helpCenterConfig?.seo?.indexable !== false
@@ -40,7 +45,7 @@ export const Route = createFileRoute('/_portal/hc')({
 })
 
 function HelpCenterLayoutRoute() {
-  const { helpCenterConfig, messages } = Route.useLoaderData()
+  const { helpCenterConfig, messages, showLocaleSwitcher } = Route.useLoaderData()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const additionalLocales = helpCenterConfig?.locales?.additional ?? []
   const defaultLocale = helpCenterConfig?.locales?.default ?? 'en'
@@ -53,7 +58,7 @@ function HelpCenterLayoutRoute() {
   return (
     <AreaMessages area="helpCenter" messages={messages}>
       <div className="flex flex-1 min-h-0 flex-col" dir={isRtlLocale(locale) ? 'rtl' : 'ltr'}>
-        {additionalLocales.length > 0 && (
+        {showLocaleSwitcher && additionalLocales.length > 0 && (
           <div className="flex justify-end px-4 py-2 sm:px-6">
             <HelpCenterLocaleSwitcher
               currentLocale={locale}

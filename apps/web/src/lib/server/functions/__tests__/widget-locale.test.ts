@@ -12,7 +12,8 @@ const hoisted = vi.hoisted(() => ({
   handlers: [] as Handler[],
   chosen: null as string | null,
   acceptLanguage: 'fr-FR,fr;q=0.9',
-  language: { mainLanguage: 'de' } as Record<string, string>,
+  language: { mainLanguage: 'de' } as Record<string, string | boolean>,
+  role: 'user',
 }))
 
 vi.mock('@tanstack/react-start', () => ({
@@ -38,7 +39,8 @@ vi.mock('@/lib/server/domains/settings/settings.service', () => ({
   getLanguageConfig: async () => hoisted.language,
 }))
 vi.mock('@/lib/server/auth/request-session', () => ({
-  getRequestSession: async () => ({ user: { preferredLanguage: hoisted.chosen } }),
+  getRequestSession: async () => ({ user: { id: 'user_1', preferredLanguage: hoisted.chosen } }),
+  getRequestPrincipal: async () => ({ id: 'principal_1', role: hoisted.role }),
 }))
 
 import { getPortalLocaleFn, getWidgetLocaleFn } from '../locale'
@@ -99,5 +101,41 @@ describe('getPortalLocaleFn', () => {
     hoisted.chosen = null
     hoisted.acceptLanguage = 'ja-JP'
     await expect(portalLocale()).resolves.toBe('de')
+  })
+})
+
+describe('with the portal in the main language only', () => {
+  const portalLocale = () => (getPortalLocaleFn as unknown as () => Promise<string>)()
+
+  beforeEach(() => {
+    hoisted.chosen = null
+    hoisted.role = 'user'
+    hoisted.acceptLanguage = 'en-US,en;q=0.9'
+    hoisted.language = { mainLanguage: 'ar', portalMainLanguageOnly: true }
+  })
+
+  it('shows the portal pages in the main language to a visitor', async () => {
+    await expect(portalLocale()).resolves.toBe('ar')
+  })
+
+  it('ignores the language the visitor chose', async () => {
+    hoisted.chosen = 'en'
+    await expect(portalLocale()).resolves.toBe('ar')
+  })
+
+  it('shows the widget in the main language over the host page locale and the chosen language', async () => {
+    hoisted.chosen = 'en'
+    await expect(widgetLocale('en')).resolves.toEqual({ locale: 'ar', chosenLocale: 'en' })
+  })
+
+  it('lets a teammate keep their own language', async () => {
+    hoisted.role = 'admin'
+    hoisted.chosen = 'en'
+    await expect(portalLocale()).resolves.toBe('en')
+  })
+
+  it('changes nothing when the option is off', async () => {
+    hoisted.language = { mainLanguage: 'ar', portalMainLanguageOnly: false }
+    await expect(portalLocale()).resolves.toBe('en')
   })
 })

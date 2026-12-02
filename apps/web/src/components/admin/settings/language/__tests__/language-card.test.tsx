@@ -84,6 +84,21 @@ describe('LanguageCard', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
+  it('offers the main-language-only option, off by default, and saves it on its own', async () => {
+    server.update.mockResolvedValue({ mainLanguage: 'en', portalMainLanguageOnly: true })
+    renderCard()
+    const toggle = screen.getByRole('switch', { name: 'Show the portal in the main language only' })
+    expect(toggle).not.toBeChecked()
+
+    fireEvent.click(toggle)
+
+    await waitFor(() =>
+      expect(server.update).toHaveBeenCalledWith({ data: { portalMainLanguageOnly: true } })
+    )
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(server.preview).not.toHaveBeenCalled()
+  })
+
   it('names each language in its own name too', () => {
     renderCard()
     expect(screen.getByRole('option', { name: 'German (Deutsch)' })).toBeInTheDocument()

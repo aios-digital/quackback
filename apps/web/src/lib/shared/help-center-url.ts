@@ -98,10 +98,12 @@ export function resolveHcLandingLocale(params: {
   acceptLanguage: string | null
   enabledAdditionalLocales: string[]
   defaultLocale: string
+  /** The portal is shown in the main language only: never move to another. */
+  mainLanguageOnly?: boolean
 }): string | null {
   const { cookieLocale, chosenLocale, acceptLanguage, enabledAdditionalLocales, defaultLocale } =
     params
-  if (enabledAdditionalLocales.length === 0) return null
+  if (params.mainLanguageOnly || enabledAdditionalLocales.length === 0) return null
 
   for (const choice of [cookieLocale, chosenLocale]) {
     if (!choice) continue

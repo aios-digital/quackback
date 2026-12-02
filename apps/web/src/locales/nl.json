@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Taal",
   "admin.settings.language.main.label": "Hoofdtaal",
   "admin.settings.language.main.description": "De taal waarin je je artikelen, borden en berichten schrijft.",
+  "admin.settings.language.portalMainOnly.label": "Toon de portal alleen in de hoofdtaal",
+  "admin.settings.language.portalMainOnly.description": "De feedbackportal, het helpcentrum, de widget en de inlogpagina's verschijnen altijd in de hoofdtaal. Je team behoudt zijn eigen taal.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Je hoofdtaal wijzigen naar het {language}?",
   "admin.settings.language.confirm.relabel": "Je {articles, plural, one {# artikel} other {# artikelen}} en {collections, plural, one {# collectie} other {# collecties}} worden gemarkeerd als {language}. Er wordt niets herschreven of vertaald.",

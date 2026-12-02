@@ -556,6 +556,22 @@ describe('resolvePersonLocale', () => {
     expect(resolvePersonLocale({ ...german })).toBe('de')
   })
 
+  it('takes only the main language when it is forced, whatever the person or browser chose', () => {
+    expect(
+      resolvePersonLocale({
+        chosen: 'fr',
+        hostLocale: 'es',
+        acceptLanguage: 'nl',
+        forceMainLanguage: true,
+        ...german,
+      })
+    ).toBe('de')
+  })
+
+  it('forcing the main language without one ends at English', () => {
+    expect(resolvePersonLocale({ chosen: 'fr', forceMainLanguage: true })).toBe('en')
+  })
+
   it('ends at English', () => {
     expect(resolvePersonLocale({})).toBe('en')
     expect(resolvePersonLocale({ mainLanguage: 'xx' })).toBe('en')

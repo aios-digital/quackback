@@ -11,6 +11,7 @@ const hoisted = vi.hoisted(() => ({
   paused: new Set<string>(),
   signedIn: true,
   chosen: null as string | null,
+  role: 'admin',
 }))
 
 vi.mock('@tanstack/react-start', () => ({
@@ -75,7 +76,7 @@ vi.mock('@/lib/server/auth/request-session', () => ({
           },
         }
       : null,
-  getRequestPrincipal: async () => ({ id: 'principal_1', role: 'admin', type: 'user' }),
+  getRequestPrincipal: async () => ({ id: 'principal_1', role: hoisted.role, type: 'user' }),
 }))
 vi.mock('@/lib/server/domains/plan-limits/plan-limits.service', () => ({
   isSeatPaused: async (id: string) => hoisted.paused.has(id),
@@ -96,6 +97,7 @@ describe('getBootstrapData page languages', () => {
   beforeEach(() => {
     hoisted.signedIn = true
     hoisted.chosen = null
+    hoisted.role = 'admin'
     hoisted.getWorkspaceSettings.mockResolvedValue(workspace({ mainLanguage: 'de' }))
   })
 
@@ -130,5 +132,44 @@ describe('getBootstrapData page languages', () => {
     expect(await locales()).not.toHaveProperty('chosenLocale')
     hoisted.chosen = 'ja'
     expect(await locales()).not.toHaveProperty('chosenLocale')
+  })
+})
+
+describe('getBootstrapData with the portal in the main language only', () => {
+  beforeEach(() => {
+    hoisted.signedIn = true
+    hoisted.chosen = null
+    hoisted.role = 'user'
+    hoisted.getWorkspaceSettings.mockResolvedValue(
+      workspace({ mainLanguage: 'de', portalMainLanguageOnly: true } as never)
+    )
+  })
+
+  it('shows a visitor the main language, not their browser language', async () => {
+    expect(await locales()).toMatchObject({ visitorLocale: 'de' })
+  })
+
+  it('shows a visitor the main language over the language they chose', async () => {
+    hoisted.chosen = 'nl'
+    expect(await locales()).toMatchObject({ visitorLocale: 'de', chosenLocale: 'nl' })
+  })
+
+  it('shows a signed-out visitor the main language', async () => {
+    hoisted.signedIn = false
+    expect(await locales()).toMatchObject({ visitorLocale: 'de' })
+  })
+
+  it('lets a teammate keep their own language', async () => {
+    hoisted.role = 'admin'
+    hoisted.chosen = 'nl'
+    expect(await locales()).toMatchObject({ personLocale: 'nl', visitorLocale: 'nl' })
+  })
+
+  it('changes nothing when the option is off', async () => {
+    hoisted.getWorkspaceSettings.mockResolvedValue(
+      workspace({ mainLanguage: 'de', portalMainLanguageOnly: false } as never)
+    )
+    hoisted.chosen = 'nl'
+    expect(await locales()).toMatchObject({ visitorLocale: 'nl' })
   })
 })

@@ -1115,6 +1115,8 @@
   "admin.settings.language.title": "ภาษา",
   "admin.settings.language.main.label": "ภาษาหลัก",
   "admin.settings.language.main.description": "ภาษาที่คุณใช้เขียนบทความ บอร์ด และข้อความ",
+  "admin.settings.language.portalMainOnly.label": "แสดงพอร์ทัลเป็นภาษาหลักเท่านั้น",
+  "admin.settings.language.portalMainOnly.description": "พอร์ทัลข้อเสนอแนะ ศูนย์ช่วยเหลือ วิดเจ็ต และหน้าเข้าสู่ระบบจะแสดงเป็นภาษาหลักเสมอ ทีมของคุณยังคงใช้ภาษาของตัวเอง",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "เปลี่ยนภาษาหลักเป็น{language}ไหม",
   "admin.settings.language.confirm.relabel": "{articles, plural, other {บทความ # รายการ}}และ{collections, plural, other {ชุดบทความ # ชุด}}ของคุณจะถูกระบุเป็น{language} จะไม่มีการเขียนใหม่หรือแปลใดๆ",

@@ -824,6 +824,8 @@ export function parseLanguageConfig(
       normalizeLocale(stored.mainLanguage ?? '') ??
       normalizeLocale(helpCenterDefault ?? '') ??
       DEFAULT_LANGUAGE_CONFIG.mainLanguage,
+    // Only its own key, and only a real boolean: never the old visitor rule.
+    portalMainLanguageOnly: stored.portalMainLanguageOnly === true,
   }
 }
 
@@ -880,6 +882,7 @@ export async function updateLanguageConfig(
       const existing = parseLanguageConfig(org.languageConfig, helpCenter.locales?.default)
       const next: LanguageConfig = {
         mainLanguage: mainLanguage ?? existing.mainLanguage,
+        portalMainLanguageOnly: input.portalMainLanguageOnly ?? existing.portalMainLanguageOnly,
       }
       const locales = { ...DEFAULT_HELP_CENTER_LOCALES_CONFIG, ...helpCenter.locales }
       const current = { ...helpCenter, locales: { ...locales, default: existing.mainLanguage } }

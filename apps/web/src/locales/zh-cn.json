@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "语言",
   "admin.settings.language.main.label": "主要语言",
   "admin.settings.language.main.description": "你撰写文章、看板和消息所用的语言。",
+  "admin.settings.language.portalMainOnly.label": "仅以主要语言显示门户",
+  "admin.settings.language.portalMainOnly.description": "反馈门户、帮助中心、小组件和登录页面始终以主要语言显示。您的团队保留自己的语言。",
   "admin.settings.language.option": "{name}（{nativeName}）",
   "admin.settings.language.confirm.title": "将主要语言切换为{language}？",
   "admin.settings.language.confirm.relabel": "你的 {articles, plural, other {# 篇文章}}和 {collections, plural, other {# 个合集}}将被标记为{language}。不会改写或翻译任何内容。",

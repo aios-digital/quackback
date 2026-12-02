@@ -135,7 +135,16 @@ export function resolvePersonLocale(input: {
   detected?: string | null
   accountLocale?: string | null
   mainLanguage?: string | null
+  /**
+   * The workspace shows the portal in its main language only: that language
+   * (English without one), whatever the person, the host page or the browser
+   * say. Callers leave it off for teammates.
+   */
+  forceMainLanguage?: boolean
 }): SupportedLocale {
+  if (input.forceMainLanguage) {
+    return (input.mainLanguage ? normalizeLocale(input.mainLanguage) : null) ?? DEFAULT_LOCALE
+  }
   for (const candidate of [input.chosen, input.hostLocale]) {
     const locale = candidate ? normalizeLocale(candidate) : null
     if (locale) return locale

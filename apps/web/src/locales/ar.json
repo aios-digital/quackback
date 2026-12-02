@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "اللغة",
   "admin.settings.language.main.label": "اللغة الرئيسية",
   "admin.settings.language.main.description": "اللغة التي تكتب بها مقالاتك وفئاتك ورسائلك.",
+  "admin.settings.language.portalMainOnly.label": "عرض البوابة باللغة الرئيسية فقط",
+  "admin.settings.language.portalMainOnly.description": "تظهر بوابة الملاحظات ومركز المساعدة والأداة وصفحات تسجيل الدخول دائمًا باللغة الرئيسية. ويحتفظ فريقك بلغته الخاصة.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "هل تريد تغيير اللغة الرئيسية إلى هذه اللغة: {language}؟",
   "admin.settings.language.confirm.relabel": "ستُوسَم {articles, plural, zero {# مقالة} one {مقالة واحدة} two {مقالتان} few {# مقالات} many {# مقالة} other {# مقالة}} و{collections, plural, zero {# مجموعة} one {مجموعة واحدة} two {مجموعتان} few {# مجموعات} many {# مجموعة} other {# مجموعة}} بهذه اللغة: {language}. لا تُعاد كتابة أي شيء ولا تُترجم.",

@@ -8,6 +8,7 @@ import { AreaMessages } from '@/components/shared/area-messages'
 import { LanguageSelect } from '@/components/settings/language-select'
 import { getNotificationPreferencesFn } from '@/lib/server/functions/user'
 import { getMyLanguageFn } from '@/lib/server/functions/person-language'
+import { isTeamMember } from '@/lib/shared/roles'
 import { DEFAULT_LOCALE, seedAreaMessages } from '@/lib/shared/i18n'
 
 export const Route = createFileRoute('/_portal/settings/preferences')({
@@ -21,14 +22,19 @@ export const Route = createFileRoute('/_portal/settings/preferences')({
       getMyLanguageFn(),
       seedAreaMessages(context.visitorLocale ?? DEFAULT_LOCALE, 'notificationPreferences'),
     ])
-    return { notificationPreferences, language, messages }
+    // With the portal in the main language only, visitors cannot pick another;
+    // teammates keep the picker.
+    const showLanguage =
+      context.settings?.languageConfig?.portalMainLanguageOnly !== true ||
+      isTeamMember(context.userRole)
+    return { notificationPreferences, language, messages, showLanguage }
   },
   component: PreferencesPage,
 })
 
 function PreferencesPage() {
   const intl = useIntl()
-  const { notificationPreferences, language, messages } = Route.useLoaderData()
+  const { notificationPreferences, language, messages, showLanguage } = Route.useLoaderData()
 
   return (
     <div className="space-y-6">
@@ -71,15 +77,17 @@ function PreferencesPage() {
           </p>
           <ThemeSwitcher />
         </div>
-        <div className="mt-5 space-y-3">
-          <p className="text-sm font-medium">
-            <FormattedMessage
-              id="portal.settings.preferences.appearance.languageLabel"
-              defaultMessage="Language"
-            />
-          </p>
-          <LanguageSelect key={language.chosen ?? 'auto'} initial={language} />
-        </div>
+        {showLanguage && (
+          <div className="mt-5 space-y-3">
+            <p className="text-sm font-medium">
+              <FormattedMessage
+                id="portal.settings.preferences.appearance.languageLabel"
+                defaultMessage="Language"
+              />
+            </p>
+            <LanguageSelect key={language.chosen ?? 'auto'} initial={language} />
+          </div>
+        )}
       </div>
 
       {/* Notifications */}

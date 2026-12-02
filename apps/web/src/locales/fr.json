@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Langue",
   "admin.settings.language.main.label": "Langue principale",
   "admin.settings.language.main.description": "La langue dans laquelle vous rédigez vos articles, catégories et messages.",
+  "admin.settings.language.portalMainOnly.label": "Afficher le portail uniquement dans la langue principale",
+  "admin.settings.language.portalMainOnly.description": "Le portail de retours, le centre d'aide, le widget et les pages de connexion s'affichent toujours dans la langue principale. Votre équipe garde sa propre langue.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Changer la langue principale pour cette langue : {language} ?",
   "admin.settings.language.confirm.relabel": "Vos {articles, plural, one {# article} other {# articles}} et {collections, plural, one {# collection} other {# collections}} seront marqués comme écrits dans cette langue : {language}. Rien n'est réécrit ni traduit.",

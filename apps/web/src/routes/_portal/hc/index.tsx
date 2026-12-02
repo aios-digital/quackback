@@ -16,6 +16,7 @@ import {
   listPopularPublicArticlesFn,
 } from '@/lib/server/functions/help-center'
 import { HC_LOCALE_COOKIE, resolveHcLandingLocale } from '@/lib/shared/help-center-url'
+import { isTeamMember } from '@/lib/shared/roles'
 import type { HelpCenterConfig } from '@/lib/shared/types/settings'
 import { landingCopy } from '@/components/help-center/help-center-landing-copy'
 import { useHelpCenterLandingCopy } from '@/components/help-center/use-help-center-landing-copy'
@@ -45,7 +46,8 @@ const landingRequestContext = createIsomorphicFn()
 /** Only meaningful during SSR (browser-detect needs the real request headers/cookies). */
 function landingLocaleRedirectTarget(
   helpCenterConfig?: HelpCenterConfig,
-  chosenLocale?: string
+  chosenLocale?: string,
+  mainLanguageOnly?: boolean
 ): string | null {
   const additional = helpCenterConfig?.locales?.additional ?? []
   if (additional.length === 0) return null
@@ -58,6 +60,7 @@ function landingLocaleRedirectTarget(
     acceptLanguage: req.acceptLanguage,
     enabledAdditionalLocales: additional,
     defaultLocale: helpCenterConfig?.locales?.default ?? 'en',
+    mainLanguageOnly,
   })
 }
 
@@ -65,7 +68,14 @@ export const Route = createFileRoute('/_portal/hc/')({
   beforeLoad: async ({ context }) => {
     const { settings } = context
     const helpCenterConfig = settings?.helpCenterConfig as HelpCenterConfig | undefined
-    const target = landingLocaleRedirectTarget(helpCenterConfig, context.chosenLocale)
+    // Teammates keep their own language; everyone else stays on the main one.
+    const mainLanguageOnly =
+      settings?.languageConfig?.portalMainLanguageOnly === true && !isTeamMember(context.userRole)
+    const target = landingLocaleRedirectTarget(
+      helpCenterConfig,
+      context.chosenLocale,
+      mainLanguageOnly
+    )
     if (target) throw redirect({ to: `/hc/${target}` as '/', replace: true })
   },
   loader: async ({ context }) => {

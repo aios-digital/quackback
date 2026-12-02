@@ -2524,6 +2524,8 @@
   "admin.settings.language.title": "Мова",
   "admin.settings.language.main.label": "Основна мова",
   "admin.settings.language.main.description": "Мова, якою ви пишете статті, дошки й повідомлення.",
+  "admin.settings.language.portalMainOnly.label": "Показувати портал лише основною мовою",
+  "admin.settings.language.portalMainOnly.description": "Портал відгуків, центр допомоги, віджет і сторінки входу завжди відображаються основною мовою. Ваша команда зберігає власну мову.",
   "admin.settings.language.option": "{name} ({nativeName})",
   "admin.settings.language.confirm.title": "Зробити основною цю мову: {language}?",
   "admin.settings.language.confirm.relabel": "Цією мовою ({language}) буде позначено: {articles, plural, one {# статтю} few {# статті} many {# статей} other {# статті}} і {collections, plural, one {# добірку} few {# добірки} many {# добірок} other {# добірки}}. Нічого не буде переписано чи перекладено.",

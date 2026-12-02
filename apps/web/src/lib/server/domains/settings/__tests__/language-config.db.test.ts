@@ -44,16 +44,42 @@ async function storeHelpCenterLocales(locales: { default: string; additional: st
 
 describe('parseLanguageConfig', () => {
   it("falls back to the help center's default, then English", () => {
-    expect(parseLanguageConfig(null, 'de')).toEqual({ mainLanguage: 'de' })
-    expect(parseLanguageConfig(null, null)).toEqual({ mainLanguage: 'en' })
-    expect(parseLanguageConfig('{"mainLanguage":"xx"}', 'fr')).toEqual({ mainLanguage: 'fr' })
-    expect(parseLanguageConfig('{"mainLanguage":"pt-BR"}')).toEqual({ mainLanguage: 'pt-br' })
+    expect(parseLanguageConfig(null, 'de')).toEqual({
+      mainLanguage: 'de',
+      portalMainLanguageOnly: false,
+    })
+    expect(parseLanguageConfig(null, null)).toEqual({
+      mainLanguage: 'en',
+      portalMainLanguageOnly: false,
+    })
+    expect(parseLanguageConfig('{"mainLanguage":"xx"}', 'fr')).toEqual({
+      mainLanguage: 'fr',
+      portalMainLanguageOnly: false,
+    })
+    expect(parseLanguageConfig('{"mainLanguage":"pt-BR"}')).toEqual({
+      mainLanguage: 'pt-br',
+      portalMainLanguageOnly: false,
+    })
   })
 
   it('ignores a stored visitor rule from before the main language became only a default', () => {
     expect(parseLanguageConfig('{"mainLanguage":"de","visitorLanguage":"main"}')).toEqual({
       mainLanguage: 'de',
+      portalMainLanguageOnly: false,
     })
+  })
+
+  it('reads the main-language-only option only from its own key, and only a true boolean', () => {
+    expect(parseLanguageConfig('{"mainLanguage":"ar","portalMainLanguageOnly":true}')).toEqual({
+      mainLanguage: 'ar',
+      portalMainLanguageOnly: true,
+    })
+    for (const stored of ['"true"', '1', 'null', '"main"']) {
+      expect(
+        parseLanguageConfig(`{"mainLanguage":"ar","portalMainLanguageOnly":${stored}}`)
+          .portalMainLanguageOnly
+      ).toBe(false)
+    }
   })
 })
 
@@ -64,7 +90,10 @@ describe.skipIf(!fixture.available)('the workspace languages', () => {
 
   it('starts from the help center default, so existing workspaces keep what they have', async () => {
     await storeHelpCenterLocales({ default: 'en', additional: ['fr'] })
-    expect(await getLanguageConfig('fresh')).toEqual({ mainLanguage: 'en' })
+    expect(await getLanguageConfig('fresh')).toEqual({
+      mainLanguage: 'en',
+      portalMainLanguageOnly: false,
+    })
   })
 
   it('changes the main language and the help center default together', async () => {
@@ -72,7 +101,7 @@ describe.skipIf(!fixture.available)('the workspace languages', () => {
 
     const next = await updateLanguageConfig({ mainLanguage: 'de' })
 
-    expect(next).toEqual({ mainLanguage: 'de' })
+    expect(next).toEqual({ mainLanguage: 'de', portalMainLanguageOnly: false })
     expect(await getLanguageConfig('fresh')).toEqual(next)
     const helpCenter = await getHelpCenterConfig('fresh')
     expect(helpCenter.locales.default).toBe('de')
@@ -88,7 +117,32 @@ describe.skipIf(!fixture.available)('the workspace languages', () => {
     await updateLanguageConfig({ mainLanguage: 'de' })
 
     const [row] = await testDb.select({ value: settings.languageConfig }).from(settings).limit(1)
-    expect(JSON.parse(row.value ?? '{}')).toEqual({ mainLanguage: 'de' })
+    expect(JSON.parse(row.value ?? '{}')).toEqual({
+      mainLanguage: 'de',
+      portalMainLanguageOnly: false,
+    })
+  })
+
+  it('stores the main-language-only option on its own and keeps it across a main language change', async () => {
+    await storeHelpCenterLocales({ default: 'en', additional: [] })
+
+    expect(await updateLanguageConfig({ portalMainLanguageOnly: true })).toEqual({
+      mainLanguage: 'en',
+      portalMainLanguageOnly: true,
+    })
+    expect(await getLanguageConfig('fresh')).toEqual({
+      mainLanguage: 'en',
+      portalMainLanguageOnly: true,
+    })
+
+    await updateLanguageConfig({ mainLanguage: 'ar' })
+    expect(await getLanguageConfig('fresh')).toEqual({
+      mainLanguage: 'ar',
+      portalMainLanguageOnly: true,
+    })
+
+    await updateLanguageConfig({ portalMainLanguageOnly: false })
+    expect((await getLanguageConfig('fresh')).portalMainLanguageOnly).toBe(false)
   })
 
   it('swaps in an extra help center language, and the old main language takes its place in the extra languages', async () => {
