@@ -520,8 +520,18 @@ async function isActorTeamMember(actor: EventActor): Promise<boolean> {
 /**
  * Build a post URL from base URL and post reference.
  */
-function buildPostUrl(origins: SectionOrigins, post: { boardSlug: string; id: string }): string {
-  return sectionUrl('feedback', `/b/${post.boardSlug}/posts/${post.id}`, origins)
+async function buildPostUrl(
+  origins: SectionOrigins,
+  post: { boardSlug: string; id: string }
+): Promise<string> {
+  // Under the post's project when it has one (flag on); the unprefixed link works too.
+  const { projectSlugForPost } = await import('@/lib/server/project-links')
+  return sectionUrl(
+    'feedback',
+    `/b/${post.boardSlug}/posts/${post.id}`,
+    origins,
+    await projectSlugForPost(post.id)
+  )
 }
 
 /**
@@ -561,7 +571,7 @@ async function buildEmailEventConfig(
     const { post, previousStatus, newStatus } = event.data
     return {
       postTitle: post.title,
-      postUrl: buildPostUrl(origins, post),
+      postUrl: await buildPostUrl(origins, post),
       previousStatus,
       newStatus,
     }
@@ -571,7 +581,7 @@ async function buildEmailEventConfig(
     const { comment, post } = event.data
     return {
       postTitle: post.title,
-      postUrl: `${buildPostUrl(origins, post)}#comment-${comment.id}`,
+      postUrl: `${await buildPostUrl(origins, post)}#comment-${comment.id}`,
       commenterName: await feedbackCommenterName(event.actor, comment),
       commentPreview: truncate(commentPlainText(comment), 200),
       isTeamMember: await isActorTeamMember(event.actor),
@@ -614,7 +624,7 @@ async function buildNotificationConfig(
       postId: post.id,
       postTitle: post.title,
       boardSlug: post.boardSlug,
-      postUrl: buildPostUrl(origins, post),
+      postUrl: await buildPostUrl(origins, post),
       previousStatus,
       newStatus,
     }
@@ -626,7 +636,7 @@ async function buildNotificationConfig(
       postId: post.id,
       postTitle: post.title,
       boardSlug: post.boardSlug,
-      postUrl: `${buildPostUrl(origins, post)}#comment-${comment.id}`,
+      postUrl: `${await buildPostUrl(origins, post)}#comment-${comment.id}`,
       commentId: comment.id,
       commenterName: await feedbackCommenterName(event.actor, comment),
       commentPreview: truncate(commentPlainText(comment), 200),
@@ -945,7 +955,7 @@ export async function getModerationDecisionTargets(
   }
 
   const postUrl = approved
-    ? `${buildPostUrl(hookOrigins(context), { boardSlug: data.boardSlug, id: data.postId })}${
+    ? `${await buildPostUrl(hookOrigins(context), { boardSlug: data.boardSlug, id: data.postId })}${
         data.commentId ? `#comment-${data.commentId}` : ''
       }`
     : undefined

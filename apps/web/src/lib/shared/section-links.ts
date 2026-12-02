@@ -10,6 +10,7 @@
  * the browser gets the same table from the bootstrap.
  */
 import type { PortalSection } from './custom-domains'
+import { withProjectPrefix } from './project-rewrite'
 import {
   PORTAL_SECTIONS,
   SECTION_HOME,
@@ -69,8 +70,13 @@ export function allOnPrimary(primaryOrigin: string): SectionOrigins {
  * section's own host, except its home, which is `/` there, as the router
  * writes it (help.acme.com/ for /hc, but help.acme.com/hc/articles/x).
  */
-export function sectionUrl(section: PortalSection, path: string, origins: SectionOrigins): string {
-  const clean = path.startsWith('/') ? path : `/${path}`
+export function sectionUrl(
+  section: PortalSection,
+  path: string,
+  origins: SectionOrigins,
+  projectSlug?: string | null
+): string {
+  const clean = withProjectPrefix(path.startsWith('/') ? path : `/${path}`, projectSlug)
   const ownHost = origins[section] !== origins.primary
   return `${origins[section]}${ownHost && clean === SECTION_HOME[section] ? '/' : clean}`
 }
@@ -131,10 +137,15 @@ export function expandSectionLinks(
 export function pageCanonical(
   section: PortalSection,
   path: string,
-  context: { sectionLinks?: SectionLinks | null; baseUrl?: string | null }
+  context: {
+    sectionLinks?: SectionLinks | null
+    baseUrl?: string | null
+    /** The page's project (the route context carries it), so the canonical keeps the prefix. */
+    projectSlug?: string | null
+  }
 ): string {
   const expanded = expandSectionLinks(context.baseUrl, context.sectionLinks)
-  return expanded ? sectionUrl(section, path, expanded.origins) : ''
+  return expanded ? sectionUrl(section, path, expanded.origins, context.projectSlug) : ''
 }
 
 /** An absolute URL for any portal path, on the host its section is linked at. */

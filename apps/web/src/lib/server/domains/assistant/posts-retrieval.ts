@@ -18,6 +18,11 @@ import { orTermsTsQuery } from '@/lib/server/domains/help-center/help-center-sea
 import type { ContentAudience } from './audience'
 import { notTestPrincipal } from '@/lib/server/test-data'
 import {
+  getRequestProject,
+  projectScopeFilterForUnresolvedViewer,
+} from '@/lib/server/policy/project-scope'
+import { withProjectPrefix } from '@/lib/shared/project-rewrite'
+import {
   KNOWLEDGE_SNIPPET_CHARS,
   type KnowledgeSource,
   type RetrievedItem,
@@ -68,7 +73,7 @@ export interface RetrievePostsOptions {
 
 /** Public portal path for a retrieved post. */
 function postUrl(boardSlug: string, postId: string): string {
-  return `/b/${boardSlug}/posts/${postId}`
+  return withProjectPrefix(`/b/${boardSlug}/posts/${postId}`, getRequestProject()?.slug)
 }
 
 /**
@@ -92,6 +97,7 @@ function postUrl(boardSlug: string, postId: string): string {
  * the access matrix there.
  */
 export function postsVisibilityConditions(ceiling: ContentAudience) {
+  const project = projectScopeFilterForUnresolvedViewer(boards.projectId)
   const base = [
     isNull(posts.deletedAt),
     isNull(posts.canonicalPostId),
@@ -99,6 +105,8 @@ export function postsVisibilityConditions(ceiling: ContentAudience) {
     isNull(boards.deletedAt),
     // A teammate's test idea is never cited to anyone.
     notTestPrincipal(posts.principalId),
+    // One project's portal never cites another project's posts.
+    ...(project ? [project] : []),
   ]
   if (ceiling === 'public') {
     return [...base, sql`${boards.access}->>'view' = 'anonymous'`]

@@ -10,6 +10,7 @@ import {
 } from '@/lib/server/db'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
 import { segmentGateAllows } from '@/lib/server/policy/segment-gate'
+import { projectAllowsRow } from '@/lib/server/policy/project-scope'
 import { helpCenterVisibilityConditions } from './help-center-search.service'
 import { computeRecursiveCounts } from './category-tree'
 import type { HelpCenterCategoryWithCount } from './help-center.types'
@@ -43,7 +44,12 @@ export async function listPublicCategories(
   // Same per-category semantics as the article-side predicate
   // (helpCenterVisibilityConditions): public, and the segment gate admits the
   // viewer ([] = everyone).
-  const open = categories.filter((cat) => cat.isPublic && segmentGateAllows(viewer, cat.segmentIds))
+  const open = categories.filter(
+    (cat) =>
+      cat.isPublic &&
+      segmentGateAllows(viewer, cat.segmentIds) &&
+      projectAllowsRow(viewer, cat.projectId)
+  )
   const direct = new Map(counts.map((c) => [c.categoryId as string, c.visibleCount]))
   const recursive = computeRecursiveCounts(
     open.map((c) => ({ id: c.id, parentId: c.parentId ?? null })),

@@ -45,10 +45,12 @@ export const Route = createFileRoute('/sitemap.xml')({
           })
         }
 
+        const { projectSlugs, ...content } = await collectContent()
         const allUrls = buildPortalSitemapUrls({
           origins,
           sections: portalSitemapSections(host, origins),
-          ...(await collectContent()),
+          ...content,
+          projectSlugs,
         })
 
         const xml = renderSitemap(allUrls, baseUrl, isNaN(page as number) ? null : page)
@@ -85,6 +87,17 @@ async function collectContent() {
 
   const effectiveDisplayDate = sql<Date>`coalesce(${changelogEntries.displayDate}, ${changelogEntries.publishedAt})`
   const flags = await getFeatureFlags()
+  // While projects are on, each is listed with its pages and its posts under its prefix.
+  const projectSlugById = new Map<string, string>()
+  const gatedProjectIds = new Set<string>()
+  if (flags.multipleProjects) {
+    const { listProjects } = await import('@/lib/server/domains/projects/project.service')
+    for (const project of await listProjects()) {
+      // A project behind a segment gate is not for crawlers: nothing of it is listed.
+      if (project.segmentId) gatedProjectIds.add(project.id)
+      else projectSlugById.set(project.id, project.slug)
+    }
+  }
 
   // A crawler has no session: it is listed only the entries an anonymous
   // visitor can open (the changelog audience and each entry's label gate).
@@ -112,18 +125,31 @@ async function collectContent() {
         columns: { id: true, updatedAt: true },
         with: {
           board: {
-            columns: { slug: true, access: true, deletedAt: true },
+            columns: { slug: true, access: true, deletedAt: true, projectId: true },
           },
         },
       })
     : []
 
   return {
+    projectSlugs: [...projectSlugById.values()],
     flags: { feedback: flags.feedback, changelog: flags.changelog },
     changelogEntries: entries,
     posts: publicPosts.flatMap((post) =>
-      post.board?.slug && post.board.access?.view === 'anonymous' && !post.board.deletedAt
-        ? [{ id: post.id, boardSlug: post.board.slug, updatedAt: post.updatedAt }]
+      post.board?.slug &&
+      post.board.access?.view === 'anonymous' &&
+      !post.board.deletedAt &&
+      !(post.board.projectId && gatedProjectIds.has(post.board.projectId))
+        ? [
+            {
+              id: post.id,
+              boardSlug: post.board.slug,
+              updatedAt: post.updatedAt,
+              projectSlug: post.board.projectId
+                ? (projectSlugById.get(post.board.projectId) ?? null)
+                : null,
+            },
+          ]
         : []
     ),
   }

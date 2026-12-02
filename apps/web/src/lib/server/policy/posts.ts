@@ -7,6 +7,7 @@
 import { and, eq, or, sql, type SQL } from 'drizzle-orm'
 import {
   posts,
+  boards,
   type AccessTier,
   type BoardAccess,
   type ModerationRuleValue,
@@ -21,6 +22,7 @@ import { allowDecision, denyDecision, isTeamActor, type Actor, type Decision } f
 import { can } from './authorize'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { canViewBoard, boardViewFilter } from './boards'
+import { projectScopeFilter } from './project-scope'
 import { tierAllows } from './access'
 import { resolveWorkspaceModeration, type ModerationAxis } from '@/lib/shared/moderation-policy'
 import { normalizeBoardAccess } from '@/lib/shared/schemas/boards'
@@ -69,6 +71,8 @@ interface PostShape {
 
 export interface BoardShape {
   access: BoardAccess
+  /** The board's project; when present, a board of another project is not viewable. */
+  projectId?: string | null
 }
 
 function accessOf(board: BoardShape): BoardAccess {
@@ -117,7 +121,13 @@ export function postTestViewFilter(actor: Actor): SQL {
 export function postViewFilter(actor: Actor): SQL {
   const testVisibility = postTestViewFilter(actor)
   if (can(actor, PERMISSIONS.POST_VIEW_PRIVATE)) {
-    return and(sql`${posts.moderationState} <> 'deleted'`, testVisibility)!
+    // This branch skips boardViewFilter, so the project scope is added here.
+    const project = projectScopeFilter(actor, boards.projectId)
+    return and(
+      sql`${posts.moderationState} <> 'deleted'`,
+      testVisibility,
+      ...(project ? [project] : [])
+    )!
   }
   const principalIdParam: string | null = actor.principalId ?? null
   const ownPending =

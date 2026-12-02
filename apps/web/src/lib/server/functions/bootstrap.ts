@@ -41,6 +41,12 @@ export interface BootstrapData {
    */
   sectionHome: string | null
   /**
+   * The project the request is for (`/<slug>/...`, multipleProjects), else
+   * null. The root document carries it so the browser's router strips and
+   * writes the same prefix as the server (project-rewrite.ts).
+   */
+  projectSlug: string | null
+  /**
    * Where portal sections are linked, when any is not on the primary domain
    * (help.acme.com), and this page's own host when it is a section's. Only the
    * exception is sent, since this goes into every document: absent, every
@@ -314,6 +320,7 @@ const getBootstrapDataInternal = createServerOnlyFn(async (): Promise<BootstrapD
     { sectionOriginsOf },
     { compactSectionLinks },
     { hostingOf, routableSectionDomains, withoutPausedHosts },
+    { getRequestProject },
   ] = await Promise.all([
     import('@/lib/server/domains/settings/settings.service'),
     import('@/lib/server/auth/registered-providers'),
@@ -325,6 +332,7 @@ const getBootstrapDataInternal = createServerOnlyFn(async (): Promise<BootstrapD
     import('@/lib/server/domains/settings/section-links'),
     import('@/lib/shared/section-links'),
     import('@/lib/server/domains/settings/section-domains.hosting'),
+    import('@/lib/server/policy/project-scope'),
   ])
 
   // Single principal read returns both session.principalType + userRole;
@@ -464,6 +472,7 @@ const getBootstrapDataInternal = createServerOnlyFn(async (): Promise<BootstrapD
   return {
     baseUrl,
     sectionHome,
+    projectSlug: getRequestProject()?.slug ?? null,
     ...(sectionLinks ? { sectionLinks } : {}),
     session,
     settings: settings ? clientSafeSettings(settings, routableDomains) : null,

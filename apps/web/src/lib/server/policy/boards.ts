@@ -9,6 +9,7 @@ import { boards, type BoardAccess, type AccessTier } from '@/lib/server/db'
 import { allowDecision, denyDecision, isTeamActor, type Actor, type Decision } from './types'
 import { tierAllows } from './access'
 import { normalizeBoardAccess } from '@/lib/shared/schemas/boards'
+import { projectAllowsRow, projectScopeFilter } from './project-scope'
 
 function viewDenyMessage(tier: AccessTier): string {
   switch (tier) {
@@ -28,7 +29,16 @@ function viewDenyMessage(tier: AccessTier): string {
 }
 
 /** Single-row board read authorization. */
-export function canViewBoard(actor: Actor, board: { access: BoardAccess }): Decision {
+export function canViewBoard(
+  actor: Actor,
+  board: { access: BoardAccess; projectId?: string | null }
+): Decision {
+  // A board of another project is not part of this portal, whatever its access
+  // (a shape without `projectId` is a caller that has not loaded it; the SQL
+  // filters below cover those reads).
+  if ('projectId' in board && !projectAllowsRow(actor, board.projectId)) {
+    return denyDecision('This board is restricted')
+  }
   if (actor.testFeedback?.canView) return allowDecision()
   const access = normalizeBoardAccess(board.access)
   return tierAllows(actor, access.view, access.segments.view)
@@ -52,6 +62,12 @@ export function canViewBoard(actor: Actor, board: { access: BoardAccess }): Deci
  * (admin-side queries do not use this filter and have their own logic).
  */
 export function boardViewFilter(actor: Actor): SQL {
+  const project = projectScopeFilter(actor, boards.projectId)
+  if (project) return sql`(${boardAudienceFilter(actor)} AND ${project})`
+  return boardAudienceFilter(actor)
+}
+
+function boardAudienceFilter(actor: Actor): SQL {
   if (isTeamActor(actor) || actor.testFeedback?.canView) {
     return sql`${isNull(boards.deletedAt)}`
   }

@@ -39,7 +39,7 @@ export function sectionHomeFromDocument(doc: Document): string | null {
   return home && /^\/[a-z]/.test(home) ? home : null
 }
 
-const currentSectionHome = createIsomorphicFn()
+export const currentSectionHome = createIsomorphicFn()
   .server((): string | null => {
     try {
       const context = getGlobalStartContext() as { sectionHome?: string } | undefined

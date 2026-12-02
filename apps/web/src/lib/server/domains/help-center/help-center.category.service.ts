@@ -14,6 +14,7 @@ import {
 import type { KbCategoryId, ProjectId, SegmentId } from '@quackback/ids'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
 import { segmentGateAllows } from '@/lib/server/policy/segment-gate'
+import { projectAllowsRow } from '@/lib/server/policy/project-scope'
 import { NotFoundError, ValidationError } from '@/lib/shared/errors'
 import { slugify } from '@/lib/shared/utils/slugify'
 import { uniqueHelpCenterSlug } from './help-center.slug'
@@ -221,7 +222,11 @@ export async function getPublicCategoryByUrlId(
       eq(helpCenterCategories.isPublic, true)
     ),
   })
-  if (!category || !segmentGateAllows(viewer, category.segmentIds)) {
+  if (
+    !category ||
+    !segmentGateAllows(viewer, category.segmentIds) ||
+    !projectAllowsRow(viewer, category.projectId)
+  ) {
     throw new NotFoundError('CATEGORY_NOT_FOUND', `Category not found`)
   }
   return category
@@ -238,7 +243,11 @@ export async function getPublicCategoryById(
       eq(helpCenterCategories.isPublic, true)
     ),
   })
-  if (!category || !segmentGateAllows(viewer, category.segmentIds)) {
+  if (
+    !category ||
+    !segmentGateAllows(viewer, category.segmentIds) ||
+    !projectAllowsRow(viewer, category.projectId)
+  ) {
     throw new NotFoundError('CATEGORY_NOT_FOUND', `Category ${id} not found`)
   }
   return category
@@ -255,7 +264,11 @@ export async function getPublicCategoryBySlug(
       eq(helpCenterCategories.isPublic, true)
     ),
   })
-  if (!category || !segmentGateAllows(viewer, category.segmentIds)) {
+  if (
+    !category ||
+    !segmentGateAllows(viewer, category.segmentIds) ||
+    !projectAllowsRow(viewer, category.projectId)
+  ) {
     throw new NotFoundError('CATEGORY_NOT_FOUND', `Category with slug "${slug}" not found`)
   }
   return category

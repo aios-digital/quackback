@@ -26,6 +26,7 @@ import type { SQL } from 'drizzle-orm'
 import { DEFAULT_LOCALE } from '@/lib/shared/i18n'
 import { ANONYMOUS_ACTOR, type Actor } from '@/lib/server/policy/types'
 import { segmentGateFilter } from '@/lib/server/policy/segment-gate'
+import { projectScopeFilter } from '@/lib/server/policy/project-scope'
 import { generateKbQueryEmbedding } from './help-center-embedding.service'
 import { logSearchQuery } from './help-center.search-analytics'
 
@@ -122,7 +123,14 @@ export type HelpCenterAudience = 'public' | 'team'
  * discoverable through another.
  */
 export function helpCenterVisibilityConditions(audience: HelpCenterAudience, viewer: Actor) {
-  const base = [isNull(helpCenterArticles.deletedAt), isNull(helpCenterCategories.deletedAt)]
+  // A request for one project of a multi-project portal sees that project's
+  // categories only (nothing is added when the request has no project).
+  const project = projectScopeFilter(viewer, helpCenterCategories.projectId)
+  const base = [
+    isNull(helpCenterArticles.deletedAt),
+    isNull(helpCenterCategories.deletedAt),
+    ...(project ? [project] : []),
+  ]
   if (audience === 'team') return base
   return [
     ...base,
@@ -154,12 +162,14 @@ export function publicCategoryExistsCondition(viewer: Actor) {
   // object: the relational builder rewrites it onto the root alias, which is
   // the correct table here (same treatment as the categoryId ref below).
   const articleGate = segmentGateFilter(viewer, helpCenterArticles.segmentIds)
+  const project = projectScopeFilter(viewer, sql.raw('"kb_categories"."project_id"'))
   return sql`EXISTS (
     SELECT 1 FROM "kb_categories"
     WHERE "kb_categories"."id" = ${helpCenterArticles.categoryId}
       AND "kb_categories"."deleted_at" IS NULL
       AND "kb_categories"."is_public" = true
       AND ${gate}
+      ${project ? sql`AND ${project}` : sql``}
   ) AND ${articleGate}`
 }
 

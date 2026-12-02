@@ -77,7 +77,9 @@ export async function createComment(
   }
   // A post the caller cannot see answers exactly like a missing one, so a
   // refusal never confirms that a held or hidden post exists.
-  if (!canViewPost(actor, postShape, { access: board.access }).allowed) {
+  if (
+    !canViewPost(actor, postShape, { access: board.access, projectId: board.projectId }).allowed
+  ) {
     throw new NotFoundError('POST_NOT_FOUND', `Post with ID ${input.postId} not found`)
   }
   await assertBoardOpen(board.id, board.readOnly ?? false)

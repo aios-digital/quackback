@@ -242,6 +242,11 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const sectionHome = Route.useRouteContext({
     select: (context) => context.sectionHome ?? null,
   })
+  // On a project's page (`/<slug>/...`), the project's slug: the browser router
+  // strips and writes the same prefix as the server (project-rewrite.ts).
+  const projectSlug = Route.useRouteContext({
+    select: (context) => context.projectSlug ?? null,
+  })
   useSeedRootContext()
   // Portal routes can force a specific theme (light/dark) via branding config.
   // Admin and other non-portal routes always respect the user's preference.
@@ -317,6 +322,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       lang={lang}
       dir={dir}
       data-section-home={sectionHome ?? undefined}
+      data-project-slug={projectSlug ?? undefined}
       className={themeClass}
       style={{ colorScheme }}
       suppressHydrationWarning

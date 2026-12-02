@@ -220,7 +220,7 @@ export async function createPost(
     : (author.actor ?? ANONYMOUS_ACTOR)
   const createDecision = canCreatePost(
     createActor,
-    { access: board.access },
+    { access: board.access, projectId: board.projectId },
     portalConfig.moderationDefault.requireApproval
   )
   if (!createDecision.allowed) {

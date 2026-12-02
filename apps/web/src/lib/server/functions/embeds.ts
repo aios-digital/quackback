@@ -128,6 +128,8 @@ export interface EmbedResolverDeps {
   /** Resolve a ticket the viewer may embed (already scoped via
    *  {@link scopeTicketEmbed}), or null when unavailable to this viewer. */
   getTicket: (id: TicketId, actor: Actor) => Promise<TicketEmbedRow | null>
+  /** The slug of the project a post's board belongs to (links keep its prefix); optional. */
+  projectSlugForPost?: (postId: string) => Promise<string | null>
 }
 
 /**
@@ -139,7 +141,8 @@ export interface EmbedResolverDeps {
 export function projectPostPreview(
   detail: PostDetailInput,
   statuses: readonly StatusInput[],
-  links: SectionOrigins
+  links: SectionOrigins,
+  projectSlug?: string | null
 ): EmbedPostPreview {
   const status = detail.statusId ? statuses.find((s) => s.id === detail.statusId) : undefined
   return {
@@ -156,7 +159,7 @@ export function projectPostPreview(
     authorName: detail.authorName,
     authorAvatarUrl: detail.authorAvatarUrl,
     createdAt: toIsoStringOrNull(detail.createdAt),
-    url: sectionUrl('feedback', `/b/${detail.board.slug}/posts/${detail.id}`, links),
+    url: sectionUrl('feedback', `/b/${detail.board.slug}/posts/${detail.id}`, links, projectSlug),
   }
 }
 
@@ -243,7 +246,8 @@ export async function resolveEmbed(
       const detail = await deps.getPostDetail(id as PostId, actor)
       if (!detail) return { unavailable: true }
       const statuses = await deps.listStatuses()
-      return projectPostPreview(detail, statuses, links)
+      const projectSlug = (await deps.projectSlugForPost?.(detail.id)) ?? null
+      return projectPostPreview(detail, statuses, links, projectSlug)
     }
     if (kind === 'article') {
       const article = await deps.getArticle(id)
@@ -327,6 +331,8 @@ export const getEmbedPreviewFn = createServerFn({ method: 'GET' })
           // requester); a ticket this viewer can't see resolves to null →
           // "unavailable", never leaking that the ticket exists.
           getTicket: getTicketEmbedForViewer,
+          projectSlugForPost: (postId) =>
+            import('@/lib/server/project-links').then((m) => m.projectSlugForPost(postId)),
         },
         await getSectionOrigins()
       )

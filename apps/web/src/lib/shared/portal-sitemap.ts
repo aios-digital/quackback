@@ -29,17 +29,34 @@ export function buildPortalSitemapUrls({
   flags,
   changelogEntries,
   posts,
+  projectSlugs = [],
 }: {
   origins: SectionOrigins
   sections: ReadonlySet<PortalSection>
   flags: { feedback: boolean; changelog: boolean }
   changelogEntries: ReadonlyArray<{ id: string; updatedAt: Date }>
-  posts: ReadonlyArray<{ id: string; boardSlug: string; updatedAt: Date }>
+  posts: ReadonlyArray<{
+    id: string
+    boardSlug: string
+    updatedAt: Date
+    /** The slug of the project the post's board belongs to, when projects are on. */
+    projectSlug?: string | null
+  }>
+  /** The live projects, each listed with its home and roadmap (empty while projects are off). */
+  projectSlugs?: ReadonlyArray<string>
 }): SitemapUrl[] {
   const urls: SitemapUrl[] = []
   const listed = (section: PortalSection, on: boolean) => on && sections.has(section)
 
   if (listed('feedback', flags.feedback)) urls.push({ loc: sectionUrl('feedback', '/', origins) })
+  for (const slug of projectSlugs) {
+    if (listed('feedback', flags.feedback)) {
+      urls.push({ loc: sectionUrl('feedback', '/', origins, slug) })
+    }
+    if (listed('roadmap', flags.feedback)) {
+      urls.push({ loc: sectionUrl('roadmap', '/roadmap', origins, slug) })
+    }
+  }
   if (listed('roadmap', flags.feedback)) {
     urls.push({ loc: sectionUrl('roadmap', '/roadmap', origins) })
   }
@@ -55,7 +72,12 @@ export function buildPortalSitemapUrls({
   if (listed('feedback', flags.feedback)) {
     for (const post of posts) {
       urls.push({
-        loc: sectionUrl('feedback', `/b/${post.boardSlug}/posts/${post.id}`, origins),
+        loc: sectionUrl(
+          'feedback',
+          `/b/${post.boardSlug}/posts/${post.id}`,
+          origins,
+          post.projectSlug
+        ),
         lastmod: toIsoDateOnly(post.updatedAt),
       })
     }

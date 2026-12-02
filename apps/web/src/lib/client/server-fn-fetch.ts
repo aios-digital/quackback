@@ -1,6 +1,7 @@
 import { UNEXPECTED_ERROR_MESSAGE } from '@/lib/shared/error-reference'
 import { STALE_BUILD_HEADER, STALE_BUILD_MESSAGE } from '@/lib/shared/stale-build'
 import { frameRequestCredentials } from './widget-frame'
+import { PROJECT_SLUG_HEADER, projectSlugFromDocument } from '@/lib/shared/project-rewrite'
 
 /**
  * The fetch every server function call in the browser goes through
@@ -27,7 +28,8 @@ export async function serverFnFetch(
   init?: RequestInit
 ): Promise<Response> {
   const credentials = frameRequestCredentials()
-  const response = await fetch(input, credentials ? { ...init, credentials } : init)
+  const request = withProjectHeader(init)
+  const response = await fetch(input, credentials ? { ...request, credentials } : request)
   if (response.headers.get(STALE_BUILD_HEADER)) {
     reloadForNewBuild()
     throw new Error(STALE_BUILD_MESSAGE)
@@ -63,4 +65,16 @@ export function reloadForNewBuild(now = Date.now()): boolean {
   }
   window.location.reload()
   return true
+}
+
+/**
+ * A call from a project's page names the project, since a server function's
+ * own URL does not carry the page's path (see project-host-handler.ts).
+ */
+function withProjectHeader(init: RequestInit | undefined): RequestInit | undefined {
+  const slug = typeof document === 'undefined' ? null : projectSlugFromDocument(document)
+  if (!slug) return init
+  const headers = new Headers(init?.headers)
+  headers.set(PROJECT_SLUG_HEADER, slug)
+  return { ...init, headers }
 }

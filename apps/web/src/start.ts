@@ -18,6 +18,7 @@ import { serverFnLogMiddleware } from '@/lib/server/middleware/server-fn-log'
 import { workspaceContextMiddleware } from '@/lib/server/middleware/workspace-context'
 import { pausedCustomDomainMiddleware } from '@/lib/server/middleware/paused-custom-domain'
 import { sectionHostMiddleware } from '@/lib/server/middleware/section-host'
+import { projectHostMiddleware } from '@/lib/server/middleware/project-host'
 import { auditAttributionMiddleware } from '@/lib/server/middleware/audit-attribution'
 import { staleBuildMiddleware } from '@/lib/server/middleware/stale-build'
 import { expireRouteContextOnWrite } from '@/lib/client/route-context-middleware'
@@ -53,6 +54,9 @@ export const startInstance = createStart(() => {
     // Section hosts (help.acme.com for the help center) are routed once the
     // workspace, and so its settings, is known, and after the paused custom
     // domain, whose decision (the default origin, the paused hosts) they read.
+    // A project's pages (/tajer-pro/b/...) are recognised after the section
+    // host, and only with the multipleProjects flag on; its server function and
+    // widget calls name the project in a header instead of the path.
     // Audit attribution last: it opens the request's attribution boundary, and
     // anything it records must land in the workspace resolved above.
     // A call from a page built before this server is answered innermost, so
@@ -64,6 +68,7 @@ export const startInstance = createStart(() => {
       workspaceContextMiddleware,
       pausedCustomDomainMiddleware,
       sectionHostMiddleware,
+      projectHostMiddleware,
       csrfMiddleware,
       auditAttributionMiddleware,
       staleBuildMiddleware,
