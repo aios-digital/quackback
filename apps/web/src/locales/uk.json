@@ -2665,5 +2665,8 @@
   "widget.voteButton.ariaClosed": "{count, plural, one {# голос} few {# голоси} many {# голосів} other {# голоса}}, голосування закрито",
   "widget.readOnly": "Ця дошка зараз не приймає новий відгук.",
   "portal.blocked": "Ви не можете публікувати, голосувати чи коментувати тут.",
-  "widget.blocked": "Ви не можете публікувати, голосувати чи коментувати тут."
+  "widget.blocked": "Ви не можете публікувати, голосувати чи коментувати тут.",
+  "portal.imageZoom.title": "Зображення",
+  "portal.imageZoom.zoomIn": "Збільшити",
+  "portal.imageZoom.zoomOut": "Зменшити"
 }

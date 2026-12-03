@@ -2665,5 +2665,8 @@
   "widget.voteButton.ariaClosed": "{count, plural, one {# vote} other {# votes}}, vote fermé",
   "widget.readOnly": "Cette catégorie n'accepte pas de nouveaux retours pour le moment.",
   "portal.blocked": "Vous ne pouvez pas publier, voter ni commenter ici.",
-  "widget.blocked": "Vous ne pouvez pas publier, voter ni commenter ici."
+  "widget.blocked": "Vous ne pouvez pas publier, voter ni commenter ici.",
+  "portal.imageZoom.title": "Image",
+  "portal.imageZoom.zoomIn": "Zoom avant",
+  "portal.imageZoom.zoomOut": "Zoom arrière"
 }

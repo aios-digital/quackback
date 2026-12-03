@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/reac
 import { FormattedMessage, useIntl } from 'react-intl'
 import { getPublicArticlePageFn } from '@/lib/server/functions/help-center'
 import { RichTextContent, isRichTextContent } from '@/components/ui/rich-text-content'
+import { ArticleImageZoom } from '@/components/help-center/article-image-zoom'
 import { EmbedHydration } from '@/components/shared/embed-hydration'
 import { HelpCenterBreadcrumbs } from '@/components/help-center/help-center-breadcrumbs'
 import { HelpCenterPrevNext } from '@/components/help-center/help-center-prev-next'
@@ -234,9 +235,11 @@ function ArticleDetailPage() {
 
             <div {...textLang} className="prose prose-neutral dark:prose-invert max-w-none">
               {article.contentJson && isRichTextContent(article.contentJson) ? (
-                <EmbedHydration>
-                  <RichTextContent content={article.contentJson as JSONContent} />
-                </EmbedHydration>
+                <ArticleImageZoom>
+                  <EmbedHydration>
+                    <RichTextContent content={article.contentJson as JSONContent} />
+                  </EmbedHydration>
+                </ArticleImageZoom>
               ) : (
                 <p className="whitespace-pre-wrap">{article.content}</p>
               )}

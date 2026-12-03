@@ -2665,5 +2665,8 @@
   "widget.voteButton.ariaClosed": "{count, plural, one {# vote} other {# votes}}, voting closed",
   "widget.readOnly": "This board isn't taking new feedback right now.",
   "portal.blocked": "You can't post, vote or comment here.",
-  "widget.blocked": "You can't post, vote or comment here."
+  "widget.blocked": "You can't post, vote or comment here.",
+  "portal.imageZoom.title": "Image",
+  "portal.imageZoom.zoomIn": "Zoom in",
+  "portal.imageZoom.zoomOut": "Zoom out"
 }

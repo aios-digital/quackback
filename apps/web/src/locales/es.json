@@ -2665,5 +2665,8 @@
   "widget.voteButton.ariaClosed": "{count, plural, one {# voto} other {# votos}}, votación cerrada",
   "widget.readOnly": "Esta categoría no admite comentarios nuevos por ahora.",
   "portal.blocked": "No puedes publicar, votar ni comentar aquí.",
-  "widget.blocked": "No puedes publicar, votar ni comentar aquí."
+  "widget.blocked": "No puedes publicar, votar ni comentar aquí.",
+  "portal.imageZoom.title": "Imagen",
+  "portal.imageZoom.zoomIn": "Acercar",
+  "portal.imageZoom.zoomOut": "Alejar"
 }

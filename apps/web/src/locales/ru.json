@@ -2665,5 +2665,8 @@
   "widget.voteButton.ariaClosed": "{count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}}, голосование закрыто",
   "widget.readOnly": "В этой категории сейчас не принимаются новые предложения.",
   "portal.blocked": "Вы не можете публиковать, голосовать или комментировать здесь.",
-  "widget.blocked": "Вы не можете публиковать, голосовать или комментировать здесь."
+  "widget.blocked": "Вы не можете публиковать, голосовать или комментировать здесь.",
+  "portal.imageZoom.title": "Изображение",
+  "portal.imageZoom.zoomIn": "Увеличить",
+  "portal.imageZoom.zoomOut": "Уменьшить"
 }

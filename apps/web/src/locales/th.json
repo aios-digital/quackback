@@ -2665,5 +2665,8 @@
   "widget.voteButton.ariaClosed": "{count, plural, other {# โหวต}}, ปิดการโหวตแล้ว",
   "widget.readOnly": "บอร์ดนี้ยังไม่รับความคิดเห็นใหม่ในขณะนี้",
   "portal.blocked": "คุณไม่สามารถโพสต์ โหวต หรือแสดงความคิดเห็นที่นี่ได้",
-  "widget.blocked": "คุณไม่สามารถโพสต์ โหวต หรือแสดงความคิดเห็นที่นี่ได้"
+  "widget.blocked": "คุณไม่สามารถโพสต์ โหวต หรือแสดงความคิดเห็นที่นี่ได้",
+  "portal.imageZoom.title": "รูปภาพ",
+  "portal.imageZoom.zoomIn": "ซูมเข้า",
+  "portal.imageZoom.zoomOut": "ซูมออก"
 }
