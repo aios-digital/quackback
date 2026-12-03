@@ -107,11 +107,13 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
       PGDATABASE: quackback
       BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?}
-      BACKUP_DEST: ':s3:${R2_BUCKET:?}/gcs24-portal'
+      # Default: the portal-backups volume on this server, which does not survive losing the
+      # server. For R2 set BACKUP_DEST=:s3:<bucket>/gcs24-portal and the three R2_ values.
+      BACKUP_DEST: ${BACKUP_DEST:-/backups}
       RCLONE_S3_PROVIDER: Cloudflare
-      RCLONE_S3_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
-      RCLONE_S3_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
-      RCLONE_S3_ENDPOINT: ${R2_ENDPOINT:?}
+      RCLONE_S3_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      RCLONE_S3_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      RCLONE_S3_ENDPOINT: ${R2_ENDPOINT:-}
       RCLONE_S3_NO_CHECK_BUCKET: 'true'
       # The portal's own object store, as a separate named remote: its settings win over RCLONE_S3_*.
       UPLOADS_SOURCE: 'uploads:quackback'
@@ -120,6 +122,8 @@ services:
       RCLONE_CONFIG_UPLOADS_ENDPOINT: http://minio:9000
       RCLONE_CONFIG_UPLOADS_ACCESS_KEY_ID: quackback
       RCLONE_CONFIG_UPLOADS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
+    volumes:
+      - portal-backups:/backups
     # Unhealthy when the last successful backup is older than 26 hours.
     healthcheck:
       test:
@@ -150,3 +154,4 @@ services:
 volumes:
   portal-db:
   portal-uploads:
+  portal-backups:
