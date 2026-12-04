@@ -475,6 +475,9 @@ export const runCreatePublicPost = createServerOnlyFn(async function runCreatePu
     throw new ForbiddenError('POST_CREATE_DENIED', 'You must be a member to submit feedback.')
   }
 
+  const { assertUsernameChosen } = await import('@/lib/server/domains/principals/username-required')
+  assertUsernameChosen(ctx.user)
+
   // Build author info (use ctx.principal for anonymous users who don't have a member record)
   const author = {
     principalId: (principalRecord?.id ?? ctx.principal.id) as PrincipalId,

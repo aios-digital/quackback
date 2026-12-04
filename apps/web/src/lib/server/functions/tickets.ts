@@ -1100,6 +1100,8 @@ export const runCreateMyTicket = createServerOnlyFn(async function runCreateMyTi
   data: CreateMyTicketInput
 ) {
   await requireSupportTicketsEnabled(ctx.principal.id)
+  const { assertUsernameChosen } = await import('@/lib/server/domains/principals/username-required')
+  assertUsernameChosen(ctx.user)
   const actor = await policyActorFromAuth(ctx)
 
   // Capture the supplied email onto the (anonymous) principal first —

@@ -288,6 +288,10 @@ export const runSendConversationMessage = createServerOnlyFn(
 
     // Visitor-only ingress checks (agents send via sendAgentMessageFn).
     if (!isTeamMember(ctx.principal.role)) {
+      const { assertUsernameChosen } =
+        await import('@/lib/server/domains/principals/username-required')
+      assertUsernameChosen(ctx.user)
+
       // Blocked people cannot send (support platform §4.6). The same
       // isBlocked read backs the widget identify gate and, per the integrator
       // TODO in blocking.ts, the email-inbound boundary.

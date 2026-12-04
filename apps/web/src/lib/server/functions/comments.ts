@@ -70,6 +70,8 @@ export const runCreateComment = createServerOnlyFn(async function runCreateComme
 ) {
   log.info({ post_id: data.postId }, 'create comment')
   await assertNotBlocked(auth.principal.id)
+  const { assertUsernameChosen } = await import('@/lib/server/domains/principals/username-required')
+  assertUsernameChosen(auth.user)
   // Block anonymous users unless the workspace master switch allows
   // anonymous interaction. Per-board comment tiers are still checked
   // downstream; this is the workspace-wide ceiling collapsed in

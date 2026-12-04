@@ -2,13 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from '@tanstack/react-router'
 import { updateProfileNameFn } from '@/lib/server/functions/user'
+import { needsUsername } from '@/lib/shared/store-account'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
-/** A store signs in with no name of its own: this placeholder address and name. */
-const STORE_EMAIL_SUFFIX = '@stores.invalid'
-const PLACEHOLDER_NAME = 'تاجر'
 const skippedKey = (email: string) => `store-name-skipped:${email}`
 
 function wasSkipped(email: string): boolean {
@@ -35,7 +33,7 @@ export function StoreNamePrompt({ name, email }: { name: string; email: string }
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
-  const needsName = email.endsWith(STORE_EMAIL_SUFFIX) && name === PLACEHOLDER_NAME
+  const needsName = needsUsername(email, name)
 
   // Decided after mount: the server cannot read what this browser skipped.
   useEffect(() => {
