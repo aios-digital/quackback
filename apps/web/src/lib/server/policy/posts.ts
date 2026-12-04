@@ -22,7 +22,7 @@ import { allowDecision, denyDecision, isTeamActor, type Actor, type Decision } f
 import { can } from './authorize'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { canViewBoard, boardViewFilter } from './boards'
-import { projectScopeFilter } from './project-scope'
+import { getRequestProject, projectScopeFilter } from './project-scope'
 import { tierAllows } from './access'
 import { resolveWorkspaceModeration, type ModerationAxis } from '@/lib/shared/moderation-policy'
 import { normalizeBoardAccess } from '@/lib/shared/schemas/boards'
@@ -322,6 +322,15 @@ export interface BoardCapabilities {
 }
 
 /**
+ * The `projectId` to give a tier-only question about a board the caller has
+ * already proved viewable: the request's own project. Passing null instead
+ * reads as "outside this portal" on every project page and refuses everything.
+ */
+function provenProjectId(): string | null {
+  return getRequestProject()?.id ?? null
+}
+
+/**
  * Whether the workspace anonymous master switch applies to this actor. Team
  * actors are never gated by it (tierAllows already bypasses for them), so the
  * !isTeam guard is part of the question — a hypothetical non-user team actor
@@ -350,8 +359,8 @@ export function boardCapabilitiesForActor(
   allowAnonymous: boolean
 ): BoardCapabilities {
   // A tier answer for a board the caller has already proved viewable, so the
-  // project is not asked again (null = no project).
-  const board: BoardShape = { access: normalizeBoardAccess(access), projectId: null }
+  // project is not asked again.
+  const board: BoardShape = { access: normalizeBoardAccess(access), projectId: provenProjectId() }
   const canSubmit = canCreatePost(actor, board, undefined).allowed
   // canVotePost / canCreateComment compose canViewPost; pass a published,
   // unauthored post so each decision reflects its own tier (callers already
@@ -370,7 +379,7 @@ export function boardCapabilitiesForActor(
   const canComment = canCreateComment(
     actor,
     { moderationState: 'published', principalId: null, isCommentsLocked: false, isMerged: false },
-    { access: commentAccess, projectId: null },
+    { access: commentAccess, projectId: provenProjectId() },
     undefined
   ).allowed
   // Compose the workspace anonymous ceiling for non-user actors only.
@@ -410,7 +419,7 @@ export function canCommentOnPost(
     actor,
     { ...post, isCommentsLocked: false, isMerged: false },
     // Already proved viewable, project included (see above).
-    { access: normalizeBoardAccess(access), projectId: null },
+    { access: normalizeBoardAccess(access), projectId: provenProjectId() },
     undefined
   ).allowed
   return isAnonCeilinged(actor) ? allowed && allowAnonymous : allowed

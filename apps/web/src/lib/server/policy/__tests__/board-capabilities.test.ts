@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { boardCapabilitiesForActor, canCommentOnPost, type Actor } from '@/lib/server/policy'
 import type { BoardAccess } from '@/lib/server/db'
+import { runWithLogContext } from '@/lib/server/log-context'
+import { setRequestProject } from '@/lib/server/policy/project-scope'
 
 // Per-board submit/vote/comment capability for the current viewer, composed
 // with the workspace anonymous master switch — the single source of truth the
@@ -171,5 +173,40 @@ describe('canCommentOnPost', () => {
     expect(canCommentOnPost(USER, ownPending, makeAccess(), true)).toBe(true)
     const othersPending = { moderationState: 'pending' as const, principalId: OTHER_AUTHOR }
     expect(canCommentOnPost(USER, othersPending, makeAccess(), true)).toBe(false)
+  })
+})
+
+// On a project portal (/tajer-pro) the request names a project. These tier
+// answers are for boards the caller already proved viewable, project included,
+// so naming a project must not turn every one of them into a refusal.
+describe('on a project page', () => {
+  const inProject = <T>(fn: () => T) =>
+    runWithLogContext({ request_id: 'caps-project' }, async () => {
+      setRequestProject({ id: 'project_1', slug: 'tajer-pro', segmentId: null })
+      return fn()
+    })
+
+  it('keeps the board capabilities the tier grants', async () => {
+    const caps = await inProject(() => boardCapabilitiesForActor(USER, makeAccess(), false))
+    expect(caps).toEqual({ canSubmit: true, canVote: true, canComment: true })
+  })
+
+  it('keeps the comment box the tier grants', async () => {
+    const allowed = await inProject(() =>
+      canCommentOnPost(
+        USER,
+        { moderationState: 'published', principalId: null },
+        makeAccess(),
+        false
+      )
+    )
+    expect(allowed).toBe(true)
+  })
+
+  it('still refuses what the tier refuses', async () => {
+    const caps = await inProject(() =>
+      boardCapabilitiesForActor(USER, makeAccess({ comment: 'team' }), false)
+    )
+    expect(caps.canComment).toBe(false)
   })
 })
