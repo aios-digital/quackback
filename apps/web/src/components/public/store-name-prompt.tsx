@@ -1,29 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from '@tanstack/react-router'
-import { updateProfileNameFn } from '@/lib/server/functions/user'
+import { claimStoreNameFn, updateProfileNameFn } from '@/lib/server/functions/user'
 import { needsUsername } from '@/lib/shared/store-account'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-
-const skippedKey = (email: string) => `store-name-skipped:${email}`
-
-function wasSkipped(email: string): boolean {
-  try {
-    return localStorage.getItem(skippedKey(email)) !== null
-  } catch {
-    return false
-  }
-}
-
-function rememberSkipped(email: string): void {
-  try {
-    localStorage.setItem(skippedKey(email), '1')
-  } catch {
-    // Storage can be blocked; the store is simply asked again next time.
-  }
-}
 
 /** Asks a merchant, on a first visit, for the username shown on what they post. */
 export function StoreNamePrompt({ name, email }: { name: string; email: string }) {
@@ -35,17 +17,23 @@ export function StoreNamePrompt({ name, email }: { name: string; email: string }
   const [failed, setFailed] = useState(false)
   const needsName = needsUsername(email, name)
 
-  // Decided after mount: the server cannot read what this browser skipped.
+  // Opened after mount, so the server-rendered page carries no dialog.
   useEffect(() => {
-    setOpen(needsName && !wasSkipped(email))
-  }, [needsName, email])
+    setOpen(needsName)
+  }, [needsName])
 
   if (!needsName) return null
   const trimmed = value.trim()
 
-  function skip() {
-    rememberSkipped(email)
+  // Skipping still gives a username, so nothing posted shows the placeholder.
+  async function skip() {
     setOpen(false)
+    try {
+      await claimStoreNameFn()
+      await router.invalidate()
+    } catch {
+      // Not saved: the store is asked again on its next visit.
+    }
   }
 
   async function save(event: FormEvent) {

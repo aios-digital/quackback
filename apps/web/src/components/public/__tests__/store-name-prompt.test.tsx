@@ -6,15 +6,14 @@ import { IntlProvider } from 'react-intl'
 
 const saved = vi.fn(async (_input: unknown) => ({}))
 const invalidate = vi.fn()
+const claimed = vi.fn(async () => ({}))
 vi.mock('@/lib/server/functions/user', () => ({
   updateProfileNameFn: (input: unknown) => saved(input),
+  claimStoreNameFn: () => claimed(),
 }))
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => ({ invalidate }) }))
 
 import { StoreNamePrompt } from '../store-name-prompt'
-import { installInMemoryLocalStorage } from '@/test/local-storage'
-
-installInMemoryLocalStorage()
 
 const STORE = 'store-42@stores.invalid'
 const show = (name: string, email: string) =>
@@ -25,7 +24,6 @@ const show = (name: string, email: string) =>
   )
 
 beforeEach(() => {
-  localStorage.clear()
   vi.clearAllMocks()
 })
 afterEach(cleanup)
@@ -57,14 +55,20 @@ describe('StoreNamePrompt', () => {
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('can be skipped, and then does not ask again on this browser', async () => {
+  it('asks the server to number a skipping store', async () => {
+    show('تاجر', STORE)
+    fireEvent.click(await screen.findByRole('button', { name: 'Later' }))
+    await waitFor(() => expect(invalidate).toHaveBeenCalled())
+    expect(claimed).toHaveBeenCalledTimes(1)
+    expect(saved).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('closes even if numbering fails, to ask again next visit', async () => {
+    claimed.mockRejectedValueOnce(new Error('offline'))
     show('تاجر', STORE)
     fireEvent.click(await screen.findByRole('button', { name: 'Later' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    cleanup()
-    show('تاجر', STORE)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(saved).not.toHaveBeenCalled()
   })
 
   it('keeps the dialog open and says so when saving fails', async () => {

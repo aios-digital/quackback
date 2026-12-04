@@ -227,6 +227,15 @@ export const updateProfileNameFn = createServerFn({ method: 'POST' })
     }
   })
 
+/** A store that skips choosing a username gets the next «تاجر N». */
+export const claimStoreNameFn = createServerFn({ method: 'POST' }).handler(async () => {
+  const session = requireNonWidgetSession(await getSession())
+  const { claimStoreName } = await import('@/lib/server/domains/principals/store-name')
+  const name = await claimStoreName(session.user.id as UserId)
+  if (name) await syncPrincipalProfile(session.user.id as UserId, { displayName: name })
+  return { name }
+})
+
 /**
  * Remove custom avatar.
  * Widget Bearers cannot clear a teammate avatar; portal-scoped customers can.
