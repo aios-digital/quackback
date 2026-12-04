@@ -59,7 +59,7 @@ export function StoreNamePrompt({ name, email }: { name: string; email: string }
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && skip()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" showCloseButton={false}>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
           {intl.formatMessage({

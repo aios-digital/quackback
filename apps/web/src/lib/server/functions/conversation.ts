@@ -68,6 +68,7 @@ import { isAccessDeniedError } from './auth-errors'
 import { isTeamMember } from '@/lib/shared/roles'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import type { RequesterTicketDTO, ConversationTicketSummary } from '@/lib/server/domains/tickets'
+import { assistantFronts } from '@/lib/shared/assistant/fronting'
 import { AI_INBOX_BUCKETS } from '@/lib/server/domains/assistant/assistant.involvement'
 import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/shared/errors'
 import { logger } from '@/lib/server/logger'
@@ -494,9 +495,9 @@ export const runGetMyConversation = createServerOnlyFn(async function runGetMyCo
     // reply-time caption word their expectation from it.
     replyTime: resolveReplyTime(messengerConfig.replyTime),
     // AI-assistant display identity: fronts new conversations (greeting
-    // author + thread header) when enabled. Identity only — replies still
+    // author + thread header) while it answers. Identity only — replies still
     // come from the team until the integrated agent lands.
-    assistant: messengerConfig.assistant?.enabled
+    assistant: assistantFronts(messengerConfig.assistant)
       ? {
           name: assistantIdentity.name,
           avatarUrl: assistantIdentity.avatarUrl,

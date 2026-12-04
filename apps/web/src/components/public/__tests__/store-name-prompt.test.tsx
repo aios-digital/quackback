@@ -40,6 +40,12 @@ describe('StoreNamePrompt', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('offers only Save and Later, with no corner button over the title', async () => {
+    show('تاجر', STORE)
+    await screen.findByRole('dialog')
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Later', 'Save'])
+  })
+
   it('saves the trimmed name and refreshes', async () => {
     show('تاجر', STORE)
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '  متجر الأناقة ' } })
