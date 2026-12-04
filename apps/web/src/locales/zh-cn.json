@@ -2668,5 +2668,10 @@
   "widget.blocked": "你无法在这里发帖、投票或评论。",
   "portal.imageZoom.title": "图片",
   "portal.imageZoom.zoomIn": "放大",
-  "portal.imageZoom.zoomOut": "缩小"
+  "portal.imageZoom.zoomOut": "缩小",
+  "portal.storeName.title": "选择用户名",
+  "portal.storeName.description": "该名称会显示在您的建议和评论上。",
+  "portal.storeName.failed": "名称未保存，请重试。",
+  "portal.storeName.later": "稍后",
+  "portal.storeName.save": "保存"
 }

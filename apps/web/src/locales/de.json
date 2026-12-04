@@ -2668,5 +2668,10 @@
   "widget.blocked": "Du kannst hier nichts posten, nicht abstimmen und nicht kommentieren.",
   "portal.imageZoom.title": "Bild",
   "portal.imageZoom.zoomIn": "Vergrößern",
-  "portal.imageZoom.zoomOut": "Verkleinern"
+  "portal.imageZoom.zoomOut": "Verkleinern",
+  "portal.storeName.title": "Wählen Sie einen Benutzernamen",
+  "portal.storeName.description": "Dieser Name erscheint bei Ihren Vorschlägen und Kommentaren.",
+  "portal.storeName.failed": "Der Name wurde nicht gespeichert. Bitte erneut versuchen.",
+  "portal.storeName.later": "Später",
+  "portal.storeName.save": "Speichern"
 }

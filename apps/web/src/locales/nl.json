@@ -2668,5 +2668,10 @@
   "widget.blocked": "Je kunt hier niet posten, stemmen of reageren.",
   "portal.imageZoom.title": "Afbeelding",
   "portal.imageZoom.zoomIn": "Inzoomen",
-  "portal.imageZoom.zoomOut": "Uitzoomen"
+  "portal.imageZoom.zoomOut": "Uitzoomen",
+  "portal.storeName.title": "Kies een gebruikersnaam",
+  "portal.storeName.description": "Deze naam staat bij je suggesties en reacties.",
+  "portal.storeName.failed": "De naam is niet opgeslagen. Probeer het opnieuw.",
+  "portal.storeName.later": "Later",
+  "portal.storeName.save": "Opslaan"
 }

@@ -2668,5 +2668,10 @@
   "widget.blocked": "คุณไม่สามารถโพสต์ โหวต หรือแสดงความคิดเห็นที่นี่ได้",
   "portal.imageZoom.title": "รูปภาพ",
   "portal.imageZoom.zoomIn": "ซูมเข้า",
-  "portal.imageZoom.zoomOut": "ซูมออก"
+  "portal.imageZoom.zoomOut": "ซูมออก",
+  "portal.storeName.title": "เลือกชื่อผู้ใช้",
+  "portal.storeName.description": "ชื่อนี้จะแสดงบนข้อเสนอแนะและความคิดเห็นของคุณ",
+  "portal.storeName.failed": "บันทึกชื่อไม่สำเร็จ โปรดลองอีกครั้ง",
+  "portal.storeName.later": "ภายหลัง",
+  "portal.storeName.save": "บันทึก"
 }

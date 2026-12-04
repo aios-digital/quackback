@@ -17,6 +17,7 @@ import { PortalPermissionsProvider } from '@/lib/client/hooks/use-portal-permiss
 import { isTeamMember } from '@/lib/shared/roles'
 import type { PermissionKey } from '@/lib/shared/permissions'
 import { PortalHeader } from '@/components/public/portal-header'
+import { StoreNamePrompt } from '@/components/public/store-name-prompt'
 import { PortalSourceFooter } from '@/components/public/feedback/portal-powered-by'
 import { getShowPoweredByFn } from '@/lib/server/functions/powered-by'
 import { portalWideLogoDarkUrl, portalWideLogoUrl } from '@/lib/shared/portal-wide-logo'
@@ -473,6 +474,9 @@ function PortalLayout() {
               </main>
               <PortalSourceFooter poweredBy={loaderData.poweredBy} />
               <AuthDialog authConfig={authConfig} workspaceName={workspaceName} />
+              {initialUserData && !preview && (
+                <StoreNamePrompt name={initialUserData.name} email={initialUserData.email} />
+              )}
             </div>
           </PortalPreviewBridge>
         </AuthPopoverProvider>

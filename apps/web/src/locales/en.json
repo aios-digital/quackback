@@ -2668,5 +2668,10 @@
   "widget.blocked": "You can't post, vote or comment here.",
   "portal.imageZoom.title": "Image",
   "portal.imageZoom.zoomIn": "Zoom in",
-  "portal.imageZoom.zoomOut": "Zoom out"
+  "portal.imageZoom.zoomOut": "Zoom out",
+  "portal.storeName.title": "Choose a username",
+  "portal.storeName.description": "This name shows on your suggestions and comments.",
+  "portal.storeName.failed": "The name was not saved. Please try again.",
+  "portal.storeName.later": "Later",
+  "portal.storeName.save": "Save"
 }

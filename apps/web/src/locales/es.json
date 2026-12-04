@@ -2668,5 +2668,10 @@
   "widget.blocked": "No puedes publicar, votar ni comentar aquí.",
   "portal.imageZoom.title": "Imagen",
   "portal.imageZoom.zoomIn": "Acercar",
-  "portal.imageZoom.zoomOut": "Alejar"
+  "portal.imageZoom.zoomOut": "Alejar",
+  "portal.storeName.title": "Elige un nombre de usuario",
+  "portal.storeName.description": "Este nombre aparece en tus sugerencias y comentarios.",
+  "portal.storeName.failed": "No se guardó el nombre. Inténtalo de nuevo.",
+  "portal.storeName.later": "Más tarde",
+  "portal.storeName.save": "Guardar"
 }

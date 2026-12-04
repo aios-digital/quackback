@@ -2668,5 +2668,10 @@
   "widget.blocked": "لا يمكنك النشر أو التصويت أو التعليق هنا.",
   "portal.imageZoom.title": "صورة",
   "portal.imageZoom.zoomIn": "تكبير",
-  "portal.imageZoom.zoomOut": "تصغير"
+  "portal.imageZoom.zoomOut": "تصغير",
+  "portal.storeName.title": "اختر اسم المستخدم",
+  "portal.storeName.description": "يظهر هذا الاسم على مقترحاتك وتعليقاتك.",
+  "portal.storeName.failed": "لم يُحفظ الاسم. حاول مرة أخرى.",
+  "portal.storeName.later": "لاحقاً",
+  "portal.storeName.save": "حفظ"
 }

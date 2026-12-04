@@ -2668,5 +2668,10 @@
   "widget.blocked": "Ви не можете публікувати, голосувати чи коментувати тут.",
   "portal.imageZoom.title": "Зображення",
   "portal.imageZoom.zoomIn": "Збільшити",
-  "portal.imageZoom.zoomOut": "Зменшити"
+  "portal.imageZoom.zoomOut": "Зменшити",
+  "portal.storeName.title": "Виберіть ім’я користувача",
+  "portal.storeName.description": "Це ім’я видно у ваших пропозиціях і коментарях.",
+  "portal.storeName.failed": "Ім’я не збережено. Спробуйте ще раз.",
+  "portal.storeName.later": "Пізніше",
+  "portal.storeName.save": "Зберегти"
 }

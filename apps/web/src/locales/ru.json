@@ -2668,5 +2668,10 @@
   "widget.blocked": "Вы не можете публиковать, голосовать или комментировать здесь.",
   "portal.imageZoom.title": "Изображение",
   "portal.imageZoom.zoomIn": "Увеличить",
-  "portal.imageZoom.zoomOut": "Уменьшить"
+  "portal.imageZoom.zoomOut": "Уменьшить",
+  "portal.storeName.title": "Выберите имя пользователя",
+  "portal.storeName.description": "Это имя видно в ваших предложениях и комментариях.",
+  "portal.storeName.failed": "Имя не сохранено. Попробуйте ещё раз.",
+  "portal.storeName.later": "Позже",
+  "portal.storeName.save": "Сохранить"
 }
