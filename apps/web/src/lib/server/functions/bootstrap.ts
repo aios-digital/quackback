@@ -29,6 +29,7 @@ import { getCurrentWorkspace } from '@/lib/server/workspaces/workspace-context'
 import { analyticsWorkspaceKey } from '@/lib/shared/analytics-identity'
 import type { SectionLinks } from '@/lib/shared/section-links'
 import type { SectionDomainMap } from '@/lib/shared/section-domains'
+import { withSupportViewer } from '@/lib/shared/support-surfaces'
 
 const log = logger.child({ component: 'bootstrap' })
 
@@ -259,6 +260,21 @@ async function getSessionAndRole(): Promise<{
 }
 
 /**
+ * Whether support is open to the person asking, when it is limited to
+ * segments. The browser is told only this, never which segments.
+ */
+async function supportOpenTo(settings: WorkspaceSettings, userId: UserId | undefined) {
+  const allowed = settings.portalConfig?.support?.allowedSegmentIds
+  if (!allowed?.length) return true
+  if (!userId) return false
+  const { getRequestPrincipal } = await import('@/lib/server/auth/request-session')
+  const principal = await getRequestPrincipal(userId)
+  if (!principal) return false
+  const { isInSupportAudienceFor } = await import('@/lib/server/domains/settings/support-audience')
+  return isInSupportAudienceFor(principal.id)
+}
+
+/**
  * What of the workspace settings may leave the server. This function's
  * response goes to any browser that asks, signed in or not, on every
  * client-side navigation as well as into the SSR document, so it is scrubbed
@@ -475,7 +491,12 @@ const getBootstrapDataInternal = createServerOnlyFn(async (): Promise<BootstrapD
     projectSlug: getRequestProject()?.slug ?? null,
     ...(sectionLinks ? { sectionLinks } : {}),
     session,
-    settings: settings ? clientSafeSettings(settings, routableDomains) : null,
+    settings: settings
+      ? clientSafeSettings(
+          withSupportViewer(settings, await supportOpenTo(settings, session?.session.userId)),
+          routableDomains
+        )
+      : null,
     onboarding: {
       complete: isOnboardingComplete(setupState),
       needsSetupWizard: needsCloudOnboardingWizard(setupState),

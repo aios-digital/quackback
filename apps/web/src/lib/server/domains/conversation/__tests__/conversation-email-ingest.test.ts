@@ -188,6 +188,14 @@ vi.mock('../conversation.mail-slug', () => ({
   currentMailSlug: () => SLUG,
 }))
 
+const isInSupportAudienceFor = vi.fn<(...a: unknown[]) => Promise<boolean>>(async () => true)
+vi.mock('@/lib/server/domains/settings/support-audience', () => ({
+  isInSupportAudienceFor: (...a: unknown[]) => isInSupportAudienceFor(...a),
+}))
+vi.mock('@/lib/server/domains/segments/segment-membership.service', () => ({
+  segmentIdsForPrincipal: async () => new Set(['segment_paid']),
+}))
+
 import { ingestInboundEmail, ingestParsedEmail } from '../conversation.email-inbound.service'
 import { evaluateInboundAuth } from '../email-auth'
 import { parseRawEmail } from '../conversation.email-inbound'
@@ -499,6 +507,18 @@ describe('ingestInboundEmail', () => {
     const result = await ingestInboundEmail(baseEvent)
 
     expect(result).toEqual({ status: 'rate_limited' })
+    expect(sendVisitorMessage).not.toHaveBeenCalled()
+  })
+
+  it("sends a reply with the visitor's own segments", async () => {
+    await ingestInboundEmail(baseEvent)
+    const actor = sendVisitorMessage.mock.calls[0][2] as { segmentIds: Set<string> }
+    expect([...actor.segmentIds]).toEqual(['segment_paid'])
+  })
+
+  it('drops a reply from outside the support audience', async () => {
+    isInSupportAudienceFor.mockResolvedValueOnce(false)
+    expect(await ingestInboundEmail(baseEvent)).toEqual({ status: 'suppressed' })
     expect(sendVisitorMessage).not.toHaveBeenCalled()
   })
 
@@ -1401,6 +1421,12 @@ describe('ingestInboundEmail — ticket reply branch (D9)', () => {
 
     expect(result).toEqual({ status: 'ingested_ticket', ticketId: TICKET_ID })
     expect(appendInboundTicketReply).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a ticket reply from outside the support audience', async () => {
+    isInSupportAudienceFor.mockResolvedValueOnce(false)
+    expect(await ingestInboundEmail(ticketEvent())).toEqual({ status: 'suppressed' })
+    expect(appendInboundTicketReply).not.toHaveBeenCalled()
   })
 
   it('drops a tampered signature and never falls through to cold inbound', async () => {

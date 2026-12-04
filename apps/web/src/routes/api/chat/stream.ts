@@ -160,9 +160,11 @@ export const Route = createFileRoute('/api/chat/stream')({
         const { isConversationsEnabledFor, isSupportTicketsEnabled } =
           await import('@/lib/server/domains/settings/settings.support')
         if (ticketIdParam) {
-          if (!(
-            (await isSupportTicketsEnabled()) || (await isConversationsEnabledFor(me.principalId))
-          )) {
+          const { isInSupportAudienceFor } =
+            await import('@/lib/server/domains/settings/support-audience')
+          const ticketsOpen =
+            (await isSupportTicketsEnabled()) && (await isInSupportAudienceFor(me.principalId))
+          if (!(ticketsOpen || (await isConversationsEnabledFor(me.principalId)))) {
             return new Response('Not found', { status: 404 })
           }
         } else if (!(await isConversationsEnabledFor(me.principalId))) {

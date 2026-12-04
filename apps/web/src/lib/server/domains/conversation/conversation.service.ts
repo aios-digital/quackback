@@ -399,6 +399,10 @@ export async function sendVisitorMessage(
         )
       )
 
+  // Read before the transaction: support may be limited to chosen segments.
+  const { getSupportSegmentIds } = await import('@/lib/server/domains/settings/settings.support')
+  const supportSegmentIds = await getSupportSegmentIds(actor.principalId)
+
   let created = false
   // The conversation's status BEFORE this message, so the assistant trigger can
   // tell a genuinely reopened thread from one a human deliberately closed.
@@ -417,7 +421,7 @@ export async function sendVisitorMessage(
       if (!existing) {
         throw new NotFoundError('CONVERSATION_NOT_FOUND', 'Conversation not found')
       }
-      const decision = canSendVisitorMessage(actor, existing)
+      const decision = canSendVisitorMessage(actor, existing, supportSegmentIds)
       if (!decision.allowed) {
         // Hide existence from non-owners; surface the real reason otherwise.
         if (!mayExplainVisitorRefusal(actor, existing).allowed) {
@@ -447,7 +451,7 @@ export async function sendVisitorMessage(
       priorStatus = existing.status
       heldInSpam = isHeldInSpam(existing)
     } else {
-      const start = canStartConversation(actor)
+      const start = canStartConversation(actor, supportSegmentIds)
       if (!start.allowed) throw new ForbiddenError('FORBIDDEN', start.reason)
       // A test customer's thread goes straight to the teammate trying it out,
       // never through routing to whoever else is online.

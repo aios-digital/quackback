@@ -11,7 +11,7 @@ import { allowDecision, denyDecision, isUnscopedService, type Actor, type Decisi
 import { can, authorize } from './authorize'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { writePermissionFor } from '@/lib/shared/conversation/message-permissions'
-import type { PrincipalId } from '@quackback/ids'
+import type { PrincipalId, SegmentId } from '@quackback/ids'
 import type { ConversationStatus } from '@/lib/server/db'
 
 export interface ConversationShape {
@@ -32,25 +32,49 @@ export function mayExplainVisitorRefusal(actor: Actor, conv: ConversationShape):
 }
 
 /**
+ * Whether support is open to this actor. No chosen segment means everyone;
+ * team members are never limited.
+ */
+export function isInSupportAudience(
+  actor: Actor,
+  allowedSegmentIds: readonly string[] | undefined
+): boolean {
+  if (!allowedSegmentIds?.length) return true
+  if (actor.role === 'admin' || actor.role === 'member') return true
+  return allowedSegmentIds.some((id) => actor.segmentIds.has(id as SegmentId))
+}
+
+const NOT_IN_SUPPORT_AUDIENCE = 'Support is not available for your account'
+
+/**
  * Who may post a visitor-side message. The actor must own the conversation.
  * A closed conversation can still be replied to — sending reopens it. Service
  * principals (API keys/integrations) can never post as a visitor.
  */
-export function canSendVisitorMessage(actor: Actor, conv: ConversationShape): Decision {
+export function canSendVisitorMessage(
+  actor: Actor,
+  conv: ConversationShape,
+  supportSegmentIds?: readonly string[]
+): Decision {
   if (!actor.principalId) return denyDecision('A session is required to send a message')
   if (actor.principalType === 'service')
     return denyDecision('Service principals cannot send messages')
   if (actor.principalId !== conv.visitorPrincipalId)
     return denyDecision('You do not have access to this conversation')
+  if (!isInSupportAudience(actor, supportSegmentIds)) return denyDecision(NOT_IN_SUPPORT_AUDIENCE)
   return allowDecision()
 }
 
 /** Who may start a new conversation: any visitor (anonymous or identified) that
  * has a resolved principal. Service principals are excluded. */
-export function canStartConversation(actor: Actor): Decision {
+export function canStartConversation(
+  actor: Actor,
+  supportSegmentIds?: readonly string[]
+): Decision {
   if (!actor.principalId) return denyDecision('A session is required to start a conversation')
   if (actor.principalType === 'service')
     return denyDecision('Service principals cannot start a conversation')
+  if (!isInSupportAudience(actor, supportSegmentIds)) return denyDecision(NOT_IN_SUPPORT_AUDIENCE)
   return allowDecision()
 }
 

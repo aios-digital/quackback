@@ -455,3 +455,9 @@ describe('sendVisitorMessage attachments', () => {
     expect(insertedMessages).toHaveLength(0)
   })
 })
+
+// Support is open to everyone here; the segment limit has its own tests.
+vi.mock('@/lib/server/domains/settings/settings.support', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/domains/settings/settings.support')>()),
+  getSupportSegmentIds: async () => [],
+}))

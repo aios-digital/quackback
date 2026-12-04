@@ -103,3 +103,8 @@ describe('MessengerChannelPage usual reply time', () => {
     expect(checked()).toEqual(["Don't show"])
   })
 })
+
+// The audience row reads segments and permissions of its own; not this file's subject.
+vi.mock('@/components/admin/settings/support-audience-rows', () => ({
+  SupportAudienceRow: () => null,
+}))

@@ -869,12 +869,9 @@ export const getMyTicketStageLabelsFn = createServerFn({ method: 'GET' }).handle
  * signed-in requester while the support-tickets flag is on.
  */
 export const runGetMyTicketForm = createServerOnlyFn(async function runGetMyTicketForm(
-  _ctx: Awaited<ReturnType<typeof requireAuth>>
+  ctx: Awaited<ReturnType<typeof requireAuth>>
 ) {
-  const { isSupportTicketsEnabled } = await import('@/lib/server/domains/settings/settings.support')
-  if (!(await isSupportTicketsEnabled())) {
-    throw new ForbiddenError('FORBIDDEN', 'Tickets are not available')
-  }
+  await requireSupportTicketsEnabled(ctx.principal.id)
   const svc = await import('@/lib/server/domains/tickets/ticket-type-intake.service')
   const types = await svc.listIntakeTypes()
   return { types: types.map((t) => svc.ticketTypeToIntakeDTO(t)) }
@@ -1012,9 +1009,10 @@ export const adminRemoveTicketWatcherFn = createServerFn({ method: 'POST' })
 // Requester side (portal): ownership-gated in requester.service, flag-gated
 // here like createMyTicketFn.
 
-async function requireSupportTicketsEnabled(): Promise<void> {
+async function requireSupportTicketsEnabled(principalId: PrincipalId): Promise<void> {
   const { isSupportTicketsEnabled } = await import('@/lib/server/domains/settings/settings.support')
-  if (!(await isSupportTicketsEnabled())) {
+  const { isInSupportAudienceFor } = await import('@/lib/server/domains/settings/support-audience')
+  if (!(await isSupportTicketsEnabled()) || !(await isInSupportAudienceFor(principalId))) {
     throw new ForbiddenError('FORBIDDEN', 'Tickets are not available')
   }
 }
@@ -1024,7 +1022,7 @@ export const runGetMyTicketWatchStatus = createServerOnlyFn(
     ctx: Awaited<ReturnType<typeof requireAuth>>,
     data: { ticketId: string }
   ) {
-    await requireSupportTicketsEnabled()
+    await requireSupportTicketsEnabled(ctx.principal.id)
     const actor = await policyActorFromAuth(ctx)
     const { getMyTicketWatchStatus } =
       await import('@/lib/server/domains/tickets/requester.service')
@@ -1055,6 +1053,9 @@ export const runGetConversationLinkedTicket = createServerOnlyFn(
     const { isSupportTicketsEnabled } =
       await import('@/lib/server/domains/settings/settings.support')
     if (!(await isSupportTicketsEnabled())) return null
+    const { isInSupportAudienceFor } =
+      await import('@/lib/server/domains/settings/support-audience')
+    if (!(await isInSupportAudienceFor(ctx.principal.id))) return null
     const { getRequesterTicketForConversation } =
       await import('@/lib/server/domains/tickets/requester.service')
     return getRequesterTicketForConversation(
@@ -1078,7 +1079,7 @@ export const getConversationLinkedTicketFn = createServerFn({ method: 'GET' })
 export const runGetMyTickets = createServerOnlyFn(async function runGetMyTickets(
   ctx: Awaited<ReturnType<typeof requireAuth>>
 ) {
-  await requireSupportTicketsEnabled()
+  await requireSupportTicketsEnabled(ctx.principal.id)
   const { listMyTicketSummaries } = await import('@/lib/server/domains/tickets/requester.service')
   return { tickets: await listMyTicketSummaries(ctx.principal.id) }
 })
@@ -1098,7 +1099,7 @@ export const runCreateMyTicket = createServerOnlyFn(async function runCreateMyTi
   ctx: Awaited<ReturnType<typeof requireAuth>>,
   data: CreateMyTicketInput
 ) {
-  await requireSupportTicketsEnabled()
+  await requireSupportTicketsEnabled(ctx.principal.id)
   const actor = await policyActorFromAuth(ctx)
 
   // Capture the supplied email onto the (anonymous) principal first —
@@ -1140,7 +1141,7 @@ export const runWatchMyTicket = createServerOnlyFn(async function runWatchMyTick
   ctx: Awaited<ReturnType<typeof requireAuth>>,
   data: { ticketId: string }
 ) {
-  await requireSupportTicketsEnabled()
+  await requireSupportTicketsEnabled(ctx.principal.id)
   const actor = await policyActorFromAuth(ctx)
   const { watchMyTicket } = await import('@/lib/server/domains/tickets/requester.service')
   await watchMyTicket(actor, data.ticketId as TicketId)
@@ -1156,7 +1157,7 @@ export const runUnwatchMyTicket = createServerOnlyFn(async function runUnwatchMy
   ctx: Awaited<ReturnType<typeof requireAuth>>,
   data: { ticketId: string }
 ) {
-  await requireSupportTicketsEnabled()
+  await requireSupportTicketsEnabled(ctx.principal.id)
   const actor = await policyActorFromAuth(ctx)
   const { unwatchMyTicket } = await import('@/lib/server/domains/tickets/requester.service')
   await unwatchMyTicket(actor, data.ticketId as TicketId)

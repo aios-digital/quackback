@@ -96,6 +96,11 @@ vi.mock('@/lib/server/storage/s3', async (importOriginal) => {
   }
 })
 
+const support = vi.hoisted(() => ({ open: true }))
+vi.mock('@/lib/server/domains/settings/support-audience', () => ({
+  isInSupportAudienceFor: async () => support.open,
+}))
+
 import { ingestParsedEmail } from '../conversation.email-inbound.service'
 import { parseRawEmail } from '../conversation.email-inbound'
 // The real minter and the real store, so a fixture that claims to be one of our
@@ -721,6 +726,21 @@ describe.skipIf(!fixture.available)('cold-inbound ingest (real DB, rolled back)'
     // Nothing retained, because nothing was guessed: our own mail coming back is
     // noise at best and a self-feeding loop at worst.
     expect(await testDb.select({ id: conversations.id }).from(conversations)).toHaveLength(1)
+  })
+
+  it('opens nothing, and keeps no lead, for a sender outside the support audience', async () => {
+    await seedInboundRoute('support@quackback.io')
+    support.open = false
+    const res = await ingestParsedEmail(coldEmail())
+    support.open = true
+
+    expect(res.status).toBe('suppressed')
+    expect(await testDb.select({ id: conversations.id }).from(conversations)).toHaveLength(0)
+    const leads = await testDb
+      .select({ id: principal.id })
+      .from(principal)
+      .where(eq(principal.contactEmail, 'customer@acme.com'))
+    expect(leads).toHaveLength(0)
   })
 
   it('suppresses a blocked sender without opening a conversation', async () => {

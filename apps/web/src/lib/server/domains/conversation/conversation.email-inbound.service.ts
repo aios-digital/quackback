@@ -45,6 +45,8 @@ import {
 import { currentMailSlug } from './conversation.mail-slug'
 import { loadTicketOr404 } from '@/lib/server/domains/tickets/ticket.service'
 import { appendInboundTicketReply } from '@/lib/server/domains/tickets/requester.service'
+import { isInSupportAudienceFor } from '@/lib/server/domains/settings/support-audience'
+import { segmentIdsForPrincipal } from '@/lib/server/domains/segments/segment-membership.service'
 import { emailHtmlToContent } from '@/lib/server/content/email-html-to-content'
 import { isS3Usable, uploadImageBuffer, MAX_FILE_SIZE } from '@/lib/server/storage/s3'
 import {
@@ -562,11 +564,17 @@ export async function ingestParsedEmail(parsed: ParsedInboundEmail): Promise<Ing
     throw err
   }
 
+  // Support may be limited to segments. Acked, so the provider stops retrying.
+  if (!(await isInSupportAudienceFor(visitorPrincipalId))) {
+    log.warn({ reason: 'not_in_support_audience' }, 'inbound reply dropped')
+    return { status: 'suppressed' }
+  }
+
   const actor: Actor = {
     principalId: visitorPrincipalId,
     role: (visitor.role ?? null) as Actor['role'],
     principalType: normalizePrincipalType(visitor.type),
-    segmentIds: new Set(),
+    segmentIds: await segmentIdsForPrincipal(visitorPrincipalId),
   }
 
   // Rehost inbound media only now — after the sender is verified and the message
@@ -701,6 +709,15 @@ async function ingestColdInbound(
   // them.
   if (await isBlocked(resolution.principalId)) {
     logRefusal('sender_blocked', false)
+    return { status: 'suppressed' }
+  }
+
+  // Opening a thread by email is asking for support, so the same limit applies.
+  if (!(await isInSupportAudienceFor(resolution.principalId))) {
+    if (resolution.action === 'create') {
+      await cleanupColdInboundLead(resolution.principalId).catch(() => {})
+    }
+    log.warn({ reason: 'not_in_support_audience' }, 'cold inbound dropped')
     return { status: 'suppressed' }
   }
 
@@ -977,6 +994,11 @@ async function ingestTicketReply(
   if (await isBlocked(requesterPrincipalId)) {
     log.warn({ ticketId, reason: 'requester_blocked' }, 'inbound ticket reply dropped')
     logRefusal('sender_blocked', false)
+    return { status: 'suppressed' }
+  }
+
+  if (!(await isInSupportAudienceFor(requesterPrincipalId))) {
+    log.warn({ ticketId, reason: 'not_in_support_audience' }, 'inbound ticket reply dropped')
     return { status: 'suppressed' }
   }
 

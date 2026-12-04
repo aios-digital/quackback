@@ -27,6 +27,7 @@ export const updatePortalConfigSchema = z.object({
   support: z
     .object({
       enabled: z.boolean().optional(),
+      allowedSegmentIds: z.array(z.string().max(64)).max(50).optional(),
     })
     .optional(),
   nav: z

@@ -411,6 +411,10 @@ export type PortalPageConfig = Partial<
  */
 export interface PortalSupportConfig {
   enabled: boolean
+  /** Server-only. Segments support is limited to; empty or absent means everyone. */
+  allowedSegmentIds?: string[]
+  /** Set per request in the settings a browser gets, never stored. */
+  viewerExcluded?: boolean
 }
 
 /**

@@ -15,6 +15,18 @@ import {
 export { isPortalChatStartEnabled, isPortalSupportSurfaceEnabled, isWidgetMessengerEnabled }
 
 /**
+ * The segments support is limited to for this caller; empty means no limit. A
+ * teammate's test customer is not limited, so support can be tried out.
+ */
+export async function getSupportSegmentIds(principalId?: PrincipalId | null): Promise<string[]> {
+  const { getPortalConfig } = await import('./settings.service')
+  const allowed = (await getPortalConfig()).support?.allowedSegmentIds ?? []
+  if (allowed.length === 0 || !principalId) return allowed
+  const { activeTestOwnerOf } = await import('@/lib/server/test-data')
+  return (await activeTestOwnerOf(principalId)) === null ? allowed : []
+}
+
+/**
  * Whether the portal Support tab is enabled: tickets-enabled workspaces, or
  * the `supportInbox` flag plus the explicit portal chats toggle. Fail-closed
  * — an absent `support` section means disabled, so existing workspaces are
@@ -59,7 +71,8 @@ export async function isConversationsEnabled(): Promise<boolean> {
 export async function isConversationsEnabledFor(
   principalId: PrincipalId | null | undefined
 ): Promise<boolean> {
-  if (await isConversationsEnabled()) return true
+  const { isInSupportAudienceFor } = await import('./support-audience')
+  if (await isConversationsEnabled()) return isInSupportAudienceFor(principalId)
   if (!principalId) return false
   const { activeTestOwnerOf } = await import('@/lib/server/test-data')
   return (await activeTestOwnerOf(principalId)) !== null

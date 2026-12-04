@@ -1,5 +1,6 @@
 import type { PortalConfig, PortalAccessConfig } from '@/lib/server/domains/settings/settings.types'
 import type { StatusSettings } from '@/lib/shared/status-settings'
+import { withSupportViewer } from '@/lib/shared/support-surfaces'
 
 /** Redacted access shape — visibility only. */
 type RedactedAccess = Pick<PortalAccessConfig, 'visibility'>
@@ -113,6 +114,12 @@ export function redactSettingsForClient<
       result = result === row ? ({ ...row } as T) : result
       ;(result as Record<string, unknown>).settings = redactedNested
     }
+  }
+
+  // The segments support is limited to are server-only, like the access lists.
+  const supportOf = (result.portalConfig as { support?: object } | null | undefined)?.support
+  if (typeof result.portalConfig === 'object' && supportOf && 'allowedSegmentIds' in supportOf) {
+    result = withSupportViewer(result, true)
   }
 
   const { portalConfig, statusConfig } = result

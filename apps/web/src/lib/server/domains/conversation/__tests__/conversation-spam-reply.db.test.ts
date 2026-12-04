@@ -245,3 +245,9 @@ describe.skipIf(!fixture.available)('a new message on a conversation filed as sp
     expect(stored?.spamReason).toBe('ai_classifier')
   })
 })
+
+// Support is open to everyone here; the segment limit has its own tests.
+vi.mock('@/lib/server/domains/settings/settings.support', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/domains/settings/settings.support')>()),
+  getSupportSegmentIds: async () => [],
+}))

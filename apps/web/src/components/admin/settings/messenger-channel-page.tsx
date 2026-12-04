@@ -3,6 +3,7 @@ import { useRouter, Link } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import { useUpdatePortalConfig, useUpdateWidgetConfig } from '@/lib/client/mutations/settings'
+import { SupportAudienceRow } from '@/components/admin/settings/support-audience-rows'
 import { SettingsPage } from '@/components/admin/settings/settings-page'
 import { moduleCrumb } from '@/components/admin/settings/settings-nav-sections'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
@@ -54,6 +55,22 @@ export function MessengerChannelPage() {
   const [portalSupportEnabled, setPortalSupportEnabled] = useState(
     portalConfigQuery.data?.support?.enabled ?? true
   )
+  const [supportSegmentIds, setSupportSegmentIds] = useState<string[]>(
+    portalConfigQuery.data?.support?.allowedSegmentIds ?? []
+  )
+  async function chooseSupportSegments(next: string[]) {
+    const prev = supportSegmentIds
+    setSupportSegmentIds(next)
+    setSavingField('supportSegments')
+    try {
+      await updatePortalConfig.mutateAsync({ support: { allowedSegmentIds: next } })
+      startTransition(() => router.invalidate())
+    } catch {
+      setSupportSegmentIds(prev)
+    } finally {
+      setSavingField(null)
+    }
+  }
   // The stored flag is the opposite of the switch: reopening is allowed unless replies are prevented.
   const [reopenOnReply, setReopenOnReply] = useState(
     !(messengerConfig?.preventRepliesWhenClosed ?? false)
@@ -157,6 +174,11 @@ export function MessengerChannelPage() {
                 disabled={isBusy}
               />
             }
+          />
+          <SupportAudienceRow
+            selected={supportSegmentIds}
+            onChange={chooseSupportSegments}
+            disabled={isBusy}
           />
         </SettingRows>
       </SettingsCard>

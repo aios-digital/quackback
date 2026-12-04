@@ -97,6 +97,10 @@ vi.mock('@/lib/server/functions/auth-helpers', () => ({
   normalizePrincipalType: (t: string) => t,
 }))
 const mockSupportTicketsEnabled = vi.fn()
+// No support limit in these cases.
+vi.mock('@/lib/server/domains/settings/support-audience', () => ({
+  isInSupportAudienceFor: async () => true,
+}))
 vi.mock('@/lib/server/domains/settings/settings.support', () => ({
   isConversationsEnabled: (...a: unknown[]) => mockConversationsEnabled(...a),
   isConversationsEnabledFor: () => mockConversationsEnabled(),

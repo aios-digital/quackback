@@ -65,6 +65,10 @@ vi.mock('@/lib/server/auth', () => ({
   auth: { api: { getSession: vi.fn(async () => null) } },
 }))
 
+// No support limit in these cases.
+vi.mock('@/lib/server/domains/settings/support-audience', () => ({
+  isInSupportAudienceFor: async () => true,
+}))
 vi.mock('@/lib/server/domains/settings/settings.support', () => ({
   isConversationsEnabledFor: vi.fn(async () => true),
   isSupportTicketsEnabled: vi.fn(async () => true),

@@ -15,6 +15,10 @@ import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixt
 import { conversations, principal, user, eq } from '@/lib/server/db'
 import type { ParsedInboundEmail } from '../conversation.email-inbound'
 
+// No support limit in these cases.
+vi.mock('@/lib/server/domains/settings/support-audience', () => ({
+  isInSupportAudienceFor: async () => true,
+}))
 vi.mock('@/lib/server/db', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/server/db')>()),
   db: (await import('@/lib/server/__tests__/db-test-fixture')).testDb,

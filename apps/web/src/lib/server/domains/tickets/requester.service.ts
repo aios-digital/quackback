@@ -10,6 +10,8 @@
  * list summaries), the watch bell, and the reply-by-email ingest core.
  * Requester replies ride the conversation send path.
  */
+import { segmentIdsForPrincipal } from '@/lib/server/domains/segments/segment-membership.service'
+import { isInSupportAudience } from '@/lib/server/policy/conversation'
 import {
   db,
   tickets,
@@ -336,6 +338,11 @@ export async function createMyTicket(
   if (await isBlocked(principalId)) {
     throw new ForbiddenError('BLOCKED', 'You are not able to send messages here.')
   }
+  // Filing a ticket is asking for support, so the same segment limit applies.
+  const { getSupportSegmentIds } = await import('@/lib/server/domains/settings/settings.support')
+  if (!isInSupportAudience(actor, await getSupportSegmentIds(principalId))) {
+    throw new ForbiddenError('FORBIDDEN', 'Support is not available for your account')
+  }
   // Anonymous requesters must have a durable contact channel (email) on file —
   // the widget email-capture tier writes it before calling this (defense in
   // depth: the fn layer enforces the same guard).
@@ -430,7 +437,7 @@ export async function appendInboundTicketReply(
     principalId: requesterPrincipalId,
     role: null,
     principalType: requesterPrincipalType,
-    segmentIds: new Set(),
+    segmentIds: await segmentIdsForPrincipal(requesterPrincipalId),
   }
   return appendRequesterReply(ticketId, requesterPrincipalId, { ticketId, ...input }, actor)
 }
